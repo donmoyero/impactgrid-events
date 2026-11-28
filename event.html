@@ -2901,6 +2901,99 @@ function driveFileDownload(file){
   document.body.appendChild(a); a.click();
   setTimeout(function(){ a.remove(); URL.revokeObjectURL(u); }, 4000);
 }
+/* LARGE VIDEO DOWNLOAD (files over 100 MB; iPhone Safari keeps its own native download)
+   Downloads in 32 MB pieces behind the loading screen. If a piece fails (weak signal, server waking up,
+   Drive hiccup) it retries by itself and carries on from the same byte, so the person only sees the
+   loading screen. Only after repeated failures does it show "Try again", and that also resumes
+   instead of starting over. The screen never closes on its own. */
+function driveChunkedDownload(url, knownSize, name, ctrl, mb, fallback){
+  var CHUNK = 32 * 1048576, QUICK_TRIES = 6;
+  var SUB = 'Keep this page open. Large videos can take a few minutes.';
+  var parts = [], got = 0, total = knownSize || 0, type = '', lock = null;
+  var driveLink = String(fallback || '#').replace(/&/g, '&amp;');
+
+  function abortErr(){ var e = new Error('Aborted'); e.name = 'AbortError'; return e; }
+  function sleep(ms){
+    return new Promise(function(resolve, reject){
+      if(ctrl.signal.aborted) return reject(abortErr());
+      var t = setTimeout(done, ms);
+      function done(){ ctrl.signal.removeEventListener('abort', onAbort); resolve(); }
+      function onAbort(){ clearTimeout(t); reject(abortErr()); }
+      ctrl.signal.addEventListener('abort', onAbort);
+    });
+  }
+  function waitOnline(){            /* phone lost signal: wait for it to come back instead of burning retries */
+    if(typeof navigator === 'undefined' || navigator.onLine !== false) return Promise.resolve();
+    return new Promise(function(resolve, reject){
+      function on(){ cleanup(); resolve(); }
+      function onAbort(){ cleanup(); reject(abortErr()); }
+      function cleanup(){ window.removeEventListener('online', on); ctrl.signal.removeEventListener('abort', onAbort); }
+      window.addEventListener('online', on); ctrl.signal.addEventListener('abort', onAbort);
+    });
+  }
+  function pct(){ return total ? Math.min(100, Math.floor(got / total * 100)) : 0; }
+  function show(){
+    driveOverlay(got ? (total ? 'Downloading ' + pct() + '%' : 'Downloading') : 'Preparing your video',
+      (got ? (total ? mb(got) + ' of ' + mb(total) : mb(got) + ' so far') + '. ' : '') + SUB, pct());
+  }
+  function giveUp(msg){
+    return new Promise(function(resolve){
+      driveOverlay('Download paused',
+        msg + (got ? ' Your progress is saved (' + mb(got) + ').' : '') + ' You can also <a href="' + driveLink + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">open it on Google Drive</a>.',
+        pct(), 'Try again', function(){ show(); resolve(); });
+    });
+  }
+  function fetchPiece(start){
+    var end = (total ? Math.min(start + CHUNK, total) : start + CHUNK) - 1;
+    return fetch(url, { signal: ctrl.signal, headers: { Range: 'bytes=' + start + '-' + end } }).then(function(r){
+      if(r.status === 416){ if(!total || got >= total){ total = got; return; } throw new Error('HTTP 416'); }
+      if(r.status === 400 || r.status === 404){ var f = new Error('HTTP ' + r.status); f.fatal = true; throw f; }
+      if(r.status === 200){         /* range ignored: this body is the whole file */
+        type = r.headers.get('Content-Type') || type;
+        return r.blob().then(function(b){ parts = [b]; got = b.size; total = b.size; });
+      }
+      if(r.status !== 206) throw new Error('HTTP ' + r.status);
+      type = r.headers.get('Content-Type') || type;
+      var m = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(r.headers.get('Content-Range') || '');
+      if(m && parseInt(m[1], 10) !== start) throw new Error('Misaligned piece');
+      if(m && m[3] !== '*' && !total) total = parseInt(m[3], 10);
+      var want = m ? (parseInt(m[2], 10) - parseInt(m[1], 10) + 1) : 0;
+      return r.blob().then(function(b){
+        if(!b.size || (want && b.size !== want)) throw new Error('Incomplete piece');
+        parts.push(b); got += b.size;
+        if(!total && b.size < CHUNK) total = got;   /* a short piece with no known total means end of file */
+      });
+    });
+  }
+  function run(){
+    var fails = 0;
+    function step(){
+      if(total && got >= total) return Promise.resolve();
+      return fetchPiece(got).then(function(){ fails = 0; show(); return step(); }, function(err){
+        if(err && err.name === 'AbortError') throw err;
+        if(err && err.fatal) return giveUp('This video is not available right now.').then(function(){ fails = 0; return step(); });
+        return waitOnline().then(function(){
+          fails++;
+          if(fails > QUICK_TRIES) return giveUp('We could not reach the video server.').then(function(){ fails = 0; return step(); });
+          return sleep(Math.min(1000 * Math.pow(2, fails - 1), 15000)).then(step);   /* 1s, 2s, 4s, 8s, 15s, 15s */
+        });
+      });
+    }
+    show();
+    return step();
+  }
+  /* keep the phone awake while downloading (a sleeping phone pauses the download) */
+  function lockOn(){ try{ if(navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request('screen').then(function(l){ lock = l; }, function(){}); }catch(e){} }
+  function onVis(){ if(document.visibilityState === 'visible' && !lock) lockOn(); }
+  function lockOff(){ try{ if(lock) lock.release(); }catch(e){} lock = null; if(typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis); }
+  lockOn(); if(typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
+  return run().then(function(){
+    lockOff();
+    var blob = new Blob(parts, { type: type || 'video/mp4' }); parts = [];
+    return { blob: blob, type: type };
+  }, function(e){ lockOff(); throw e; });
+}
+
 function driveSaveVideo(id, linkEl){
   var fallback = 'https://drive.google.com/uc?export=download&id=' + id;
   if(!window.fetch) return true;                             /* let the normal link work */
@@ -2927,6 +3020,7 @@ function driveSaveVideo(id, linkEl){
         _driveDl = null;
         return null;
       }
+      if(known > 100 * 1048576){ return driveChunkedDownload(url, known, name, ctrl, mb, fallback); }   /* large video: loading screen, auto-retry, resume */
       return fetch(url, { signal: ctrl.signal }).then(function(r){
         if(!r.ok) throw new Error('HTTP ' + r.status);
         var total = known || parseInt(r.headers.get('Content-Length') || '0', 10), got = 0, chunks = [], type = r.headers.get('Content-Type') || '';
