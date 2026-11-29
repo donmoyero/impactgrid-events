@@ -3056,12 +3056,21 @@ function driveSaveVideo(id, linkEl){
       var known = info && info.size || 0;
       /* iPhone/iPad + big file: holding it all in page memory makes Safari drop it, so use a native download instead.
          Safari shows its own progress in the toolbar; the file lands in Files -> Share -> Save Video. */
-      if(known > 100 * 1048576 && isSafariIOS()){   /* above ~100 MB the in-page file build can crash iPhone Safari */
+      /* iPhone/iPad: big videos are now downloaded in pieces inside the page (real progress, auto-retry) and then
+         offered with the Save to Photos button, same as small videos. Safety net: if the page ever dies mid-download
+         (Safari ran out of memory), we remember that and use Safari's own native download for the next try.
+         Above ~300 MB we go straight to the native download. */
+      var IOS_MAX = 300 * 1048576, IOS_FLAG = 'ig_ios_big_dl', crashed = false;
+      if(isSafariIOS()){ try{ var t0 = parseInt(localStorage.getItem(IOS_FLAG) || '0', 10); crashed = t0 > 0 && (Date.now() - t0) < 3600000; }catch(e){} }
+      if(known > 100 * 1048576 && isSafariIOS() && (known > IOS_MAX || crashed)){
         driveLargeSheet(known, url, name, mb);
         _driveDl = null;
         return null;
       }
-      if(known > 100 * 1048576){ return driveChunkedDownload(url, known, name, ctrl, mb, fallback); }   /* large video: loading screen, auto-retry, resume */
+      if(known > 100 * 1048576){   /* large video: loading screen, auto-retry, resume */
+        if(isSafariIOS()){ try{ localStorage.setItem(IOS_FLAG, String(Date.now())); }catch(e){} }
+        return driveChunkedDownload(url, known, name, ctrl, mb, fallback);
+      }
       return fetch(url, { signal: ctrl.signal }).then(function(r){
         if(!r.ok) throw new Error('HTTP ' + r.status);
         var total = known || parseInt(r.headers.get('Content-Length') || '0', 10), got = 0, chunks = [], type = r.headers.get('Content-Type') || '';
@@ -3082,6 +3091,7 @@ function driveSaveVideo(id, linkEl){
     var mime = /^video\//.test(res.type) ? res.type : 'video/mp4';
     var ext = mime === 'video/quicktime' ? 'mov' : (mime === 'video/webm' ? 'webm' : 'mp4');
     var file = new File([res.blob], name + '.' + ext, { type: mime });
+    try{ localStorage.removeItem('ig_ios_big_dl'); }catch(e){}
     /* iPhone/iPad: always offer the Save to Photos button. canShare() can wrongly say no for big files,
        and the old silent fallback dropped the video into Files with no explanation. */
     var canShare = false; try{ canShare = isSafariIOS() && !!navigator.share; }catch(e){}
@@ -3096,6 +3106,7 @@ function driveSaveVideo(id, linkEl){
         });
     });
   }).catch(function(e){
+    try{ localStorage.removeItem('ig_ios_big_dl'); }catch(x){}
     if(e && e.name === 'AbortError') return;
     console.warn('[drive save] falling back to Drive link:', e && e.message);
     driveDlClose(); toast('Opening Drive download', 'Direct save was not available');
