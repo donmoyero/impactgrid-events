@@ -2994,12 +2994,55 @@ function driveChunkedDownload(url, knownSize, name, ctrl, mb, fallback){
   }, function(e){ lockOff(); throw e; });
 }
 
+/* iPhone / iPad, video over 100 MB: same bottom sheet as the photo save sheet.
+   Safari's own download is used (holding a file this big in page memory crashes Safari), so the sheet
+   walks the guest through it: Download -> arrow in the address bar -> Share -> Save Video. */
+function driveLargeSheet(known, url, name, mb){
+  var old = document.getElementById('driveDlOverlay'); if(old) old.remove();
+  var prev = document.getElementById('driveLargeSheet'); if(prev) prev.remove();
+  var size = mb(known), num = Math.round(known / 1048576);
+  var el = document.createElement('div');
+  el.id = 'driveLargeSheet'; el.className = 'ios-dl-backdrop';
+  el.innerHTML =
+    '<div class="ios-dl-sheet">'
+    + '<div class="ios-dl-handle-wrap"><div class="ios-dl-handle"></div></div>'
+    + '<div class="ios-dl-header"><div class="ios-dl-title"><div class="ios-dl-title-icon"></div><span id="dlsTitle">Save 1 Video</span></div>'
+    + '<div class="ios-dl-subtitle" id="dlsSub">Large video · ' + size + '</div></div>'
+    + '<div class="ios-dl-progress-area"><div class="ios-dl-ring-wrap">'
+    + '<svg class="ios-dl-ring-svg" width="72" height="72" viewBox="0 0 72 72"><circle class="ios-dl-ring-bg" cx="36" cy="36" r="30"/><circle class="ios-dl-ring-fill" id="dlsRing" cx="36" cy="36" r="30"/></svg>'
+    + '<div class="ios-dl-ring-text"><div class="ios-dl-ring-num">' + num + '</div><div class="ios-dl-ring-label">MB</div></div></div>'
+    + '<div class="ios-dl-progress-text"><div class="ios-dl-batch-label" id="dlsLabel">1 video</div>'
+    + '<div class="ios-dl-batch-sub" id="dlsLabelSub">Tap to start the download</div></div></div>'
+    + '<div class="ios-dl-instruction"><div class="ios-dl-instruction-icon"></div><div class="ios-dl-instruction-text" id="dlsText">'
+    + 'Tap <strong>"Download Video"</strong>. Safari shows the progress as an arrow in the address bar, and you can keep this page open.</div></div>'
+    + '<div class="ios-dl-btn-area"><button class="ios-dl-save-btn" id="dlsBtn"><span id="dlsBtnText">Download Video</span></button>'
+    + '<button class="ios-dl-cancel-btn" id="dlsCancel">Cancel</button></div>'
+    + '</div>';
+  document.body.appendChild(el);
+  var started = false;
+  function close(){ el.remove(); }
+  el.addEventListener('click', function(e){ if(e.target === el) close(); });
+  document.getElementById('dlsCancel').onclick = close;
+  document.getElementById('dlsBtn').onclick = function(){
+    if(started){ close(); return; }
+    started = true;
+    window.location.href = url + '?dl=1&name=' + encodeURIComponent(name);
+    document.getElementById('dlsRing').style.strokeDashoffset = '47';
+    document.getElementById('dlsTitle').textContent = 'Download started';
+    document.getElementById('dlsLabel').textContent = 'Downloading in Safari';
+    document.getElementById('dlsLabelSub').textContent = size + ' · watch the arrow in the address bar';
+    document.getElementById('dlsText').innerHTML = 'When the arrow finishes, tap it and open <strong>' + esc(name) + '</strong>. Then tap Share and choose <strong>"Save Video"</strong> to put it in your Camera Roll.';
+    document.getElementById('dlsBtnText').textContent = 'Done';
+    document.getElementById('dlsCancel').style.display = 'none';
+  };
+}
+
 function driveSaveVideo(id, linkEl){
   var fallback = 'https://drive.google.com/uc?export=download&id=' + id;
   if(!window.fetch) return true;                             /* let the normal link work */
   if(_driveDl) return false;
   var name = ((linkEl && (linkEl.getAttribute('data-title') || (linkEl.closest('.drive-video') && linkEl.closest('.drive-video').querySelector('.drive-video-name').textContent))) || 'Video')
-    .replace(/[^\w .-]+/g, '').trim().slice(0, 60) || 'Video';
+    .replace(/[^\w .-]+/g, '').trim().slice(0, 60).replace(/\.(mp4|mov|m4v|webm|mkv|avi)$/i, '').trim() || 'Video';
   var ctrl = new AbortController(); _driveDl = { ctrl: ctrl };
   var SUB = 'Keep this page open. Large videos can take a minute.';
   driveOverlay('Preparing video', SUB, 0);
@@ -3013,14 +3056,21 @@ function driveSaveVideo(id, linkEl){
       var known = info && info.size || 0;
       /* iPhone/iPad + big file: holding it all in page memory makes Safari drop it, so use a native download instead.
          Safari shows its own progress in the toolbar; the file lands in Files -> Share -> Save Video. */
-      if(known > 100 * 1048576 && isSafariIOS()){   /* above ~100 MB the in-page file build can crash iPhone Safari */
-        driveOverlay('Large video (' + mb(known) + ')', 'Tap <b>Download</b>. Safari shows the progress in the toolbar. When it finishes, open it from Downloads, tap Share, then <b>Save Video</b>.', null, 'Download', function(){
-          window.location.href = url + '?dl=1&name=' + encodeURIComponent(name);
-        });
+      /* iPhone/iPad: big videos are now downloaded in pieces inside the page (real progress, auto-retry) and then
+         offered with the Save to Photos button, same as small videos. Safety net: if the page ever dies mid-download
+         (Safari ran out of memory), we remember that and use Safari's own native download for the next try.
+         Above ~300 MB we go straight to the native download. */
+      var IOS_MAX = 300 * 1048576, IOS_FLAG = 'ig_ios_big_dl', crashed = false;
+      if(isSafariIOS()){ try{ var t0 = parseInt(localStorage.getItem(IOS_FLAG) || '0', 10); crashed = t0 > 0 && (Date.now() - t0) < 3600000; }catch(e){} }
+      if(known > 100 * 1048576 && isSafariIOS() && (known > IOS_MAX || crashed)){
+        driveLargeSheet(known, url, name, mb);
         _driveDl = null;
         return null;
       }
-      if(known > 100 * 1048576){ return driveChunkedDownload(url, known, name, ctrl, mb, fallback); }   /* large video: loading screen, auto-retry, resume */
+      if(known > 100 * 1048576){   /* large video: loading screen, auto-retry, resume */
+        if(isSafariIOS()){ try{ localStorage.setItem(IOS_FLAG, String(Date.now())); }catch(e){} }
+        return driveChunkedDownload(url, known, name, ctrl, mb, fallback);
+      }
       return fetch(url, { signal: ctrl.signal }).then(function(r){
         if(!r.ok) throw new Error('HTTP ' + r.status);
         var total = known || parseInt(r.headers.get('Content-Length') || '0', 10), got = 0, chunks = [], type = r.headers.get('Content-Type') || '';
@@ -3041,6 +3091,7 @@ function driveSaveVideo(id, linkEl){
     var mime = /^video\//.test(res.type) ? res.type : 'video/mp4';
     var ext = mime === 'video/quicktime' ? 'mov' : (mime === 'video/webm' ? 'webm' : 'mp4');
     var file = new File([res.blob], name + '.' + ext, { type: mime });
+    try{ localStorage.removeItem('ig_ios_big_dl'); }catch(e){}
     /* iPhone/iPad: always offer the Save to Photos button. canShare() can wrongly say no for big files,
        and the old silent fallback dropped the video into Files with no explanation. */
     var canShare = false; try{ canShare = isSafariIOS() && !!navigator.share; }catch(e){}
@@ -3055,6 +3106,7 @@ function driveSaveVideo(id, linkEl){
         });
     });
   }).catch(function(e){
+    try{ localStorage.removeItem('ig_ios_big_dl'); }catch(x){}
     if(e && e.name === 'AbortError') return;
     console.warn('[drive save] falling back to Drive link:', e && e.message);
     driveDlClose(); toast('Opening Drive download', 'Direct save was not available');
