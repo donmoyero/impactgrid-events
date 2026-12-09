@@ -4023,12 +4023,14 @@ var VT = (function(){
     /* Build dynamic headers */
     var regFields  = _activeFields();
     var regHasCode = (_activeCampaign && _activeCampaign.page_design && _activeCampaign.page_design.form_type) !== 'research';
+    var regHasOther = _activeRegs.some(function(r){ return _otherAnswers(r, regFields); });
     var thS = 'style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);"';
     var headEl = document.getElementById('vtRegHead');
     if(headEl){
       headEl.innerHTML =
         (regHasCode ? '<th '+thS+'>Code</th>' : '') +
         regFields.map(function(f){ return '<th '+thS+'>'+esc(f.label)+'</th>'; }).join('') +
+        (regHasOther ? '<th '+thS+'>Other answers</th>' : '') +
         '<th '+thS+'>Date</th>';
     }
 
@@ -4040,6 +4042,7 @@ var VT = (function(){
         regFields.map(function(f){
           return '<td '+tdS+'>'+esc(_getVal(r,f))+'</td>';
         }).join('') +
+        (regHasOther ? '<td '+tdS+'>'+esc(_otherAnswers(r, regFields))+'</td>' : '') +
         '<td '+tdS+' style="padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;">'+new Date(r.created_at).toLocaleDateString('en-GB')+'</td>';
       return '<tr>'+cells+'</tr>';
     }).join('');
@@ -4064,19 +4067,37 @@ var VT = (function(){
     return v == null ? '' : String(v);
   }
 
+  /* ── Answers saved in extra_fields under a key that no current form field uses ──
+     (old one-letter keys, removed or renamed fields). Shown so nothing submitted is hidden. */
+  function _otherAnswers(reg, fields){
+    if(!reg.extra_fields) return '';
+    var ex = reg.extra_fields;
+    try{ if(typeof ex === 'string') ex = JSON.parse(ex); }catch(e){ return ''; }
+    if(!ex || typeof ex !== 'object') return '';
+    var used = {};
+    fields.forEach(function(f){ used[f.key] = true; });
+    return Object.keys(ex)
+      .filter(function(k){ return !used[k] && ex[k] !== '' && ex[k] != null && ex[k] !== false; })
+      .map(function(k){ return k + ': ' + ex[k]; })
+      .join(' | ');
+  }
+
   function exportCSV(){
     if(!_activeRegs.length){ toast('','Nothing to export','No registrations loaded'); return; }
 
     var fields  = _activeFields();
     var hasCode = (_activeCampaign && _activeCampaign.page_design && _activeCampaign.page_design.form_type) !== 'research';
+    var hasOther = _activeRegs.some(function(r){ return _otherAnswers(r, fields); });
 
     var headers = (hasCode ? ['Voucher Code'] : [])
       .concat(fields.map(function(f){ return f.label; }))
+      .concat(hasOther ? ['Other answers'] : [])
       .concat(['Date']);
 
     var rows = _activeRegs.map(function(r){
       var cells = (hasCode ? [r.voucher_code||'—'] : [])
         .concat(fields.map(function(f){ return _getVal(r, f); }))
+        .concat(hasOther ? [_otherAnswers(r, fields)] : [])
         .concat([new Date(r.created_at).toISOString()]);
       return cells.map(function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }).join(',');
     });
