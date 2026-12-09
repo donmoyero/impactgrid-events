@@ -3723,6 +3723,7 @@ var VT = (function(){
     document.getElementById('vtDesignStatus').style.display = 'none';
 
     _editingFields = (d.fields && d.fields.length) ? JSON.parse(JSON.stringify(d.fields)) : _defaultFields();
+    _dedupeKeys(_editingFields);
     _renderFieldsEditor();
 
     [['vtBgImage','vtBgPreview'],['vtHeaderImage','vtHeaderPreview'],['vtFooterImage','vtFooterPreview']].forEach(function(pair){
@@ -3789,8 +3790,36 @@ var VT = (function(){
     }).join('');
   }
 
+  /* Field keys identify each input on the public form and each value in the DB.
+     They MUST be unique, otherwise two fields share one input id / one value
+     (shows up as repeated answers and the wrong data in the voucher). */
+  function _keyBase(label){
+    return _slugify(label || '').replace(/-/g,'_') || 'field';
+  }
+  function _uniqueKey(base, ignoreIdx){
+    var taken = {};
+    _editingFields.forEach(function(f, i){
+      if(i !== ignoreIdx && !f._isSection && f.key) taken[f.key] = true;
+    });
+    var k = base, n = 2;
+    while(taken[k]) k = base + '_' + (n++);
+    return k;
+  }
+  /* Repairs duplicate keys already saved in a campaign (2nd+ duplicate gets _2, _3…).
+     Same rule is used by register.js and the API so all three agree. */
+  function _dedupeKeys(fields){
+    var seen = {};
+    fields.forEach(function(f){
+      if(f._isSection) return;
+      var base = f.key || 'field', k = base, n = 2;
+      while(seen[k]) k = base + '_' + (n++);
+      f.key = k; seen[k] = true;
+    });
+    return fields;
+  }
+
   function addField(){
-    _editingFields.push({ id:_uid(), key:'field_'+_editingFields.length, label:'New Field', type:'text', required:false });
+    _editingFields.push({ id:_uid(), key:_uniqueKey('new_field'), _autoKey:true, label:'New Field', type:'text', required:false });
     _renderFieldsEditor();
   }
 
@@ -3804,7 +3833,12 @@ var VT = (function(){
     if(!f) return;
     f[prop] = val;
     if(prop === 'label'){
-      if(!f.key || f.key.indexOf('field_') === 0) f.key = _slugify(val).replace(/-/g,'_') || f.key;
+      /* Only brand-new (unsaved) fields follow their label. Previously the key was
+         frozen to the first letter typed, so "Instagram" and "Industry" both became "i". */
+      if(f._autoKey || !f.key || f.key.indexOf('field_') === 0){
+        f._autoKey = true;
+        f.key = _uniqueKey(_keyBase(val), idx);
+      }
       return; // no re-render, avoids losing focus while typing
     }
     if(prop === 'required'){ return; }
@@ -3908,6 +3942,10 @@ var VT = (function(){
   async function savePageDesign(){
     if(!_activeCampaign) return;
 
+    /* Lock keys in: unique, and no longer tied to the label once saved */
+    _dedupeKeys(_editingFields);
+    _editingFields.forEach(function(f){ delete f._autoKey; });
+
     var design = {
       background_image:    document.getElementById('vtBgImage').value.trim(),
       header_image:         document.getElementById('vtHeaderImage').value.trim(),
@@ -4010,17 +4048,19 @@ var VT = (function(){
   /* ── Return the active campaign's field definitions (excluding sections) ── */
   function _activeFields(){
     var d = (_activeCampaign && _activeCampaign.page_design) || {};
-    return (d.fields || []).filter(function(f){ return !f._isSection; });
+    /* Deduped copy so display matches how register.js / the API stored the values */
+    var copy = JSON.parse(JSON.stringify(d.fields || []));
+    return _dedupeKeys(copy).filter(function(f){ return !f._isSection; });
   }
 
   /* ── Get a field's value from a registration row ──
      Checks the named DB column first, then falls back to extra_fields JSON. */
   function _getVal(reg, field){
-    if(field.type === 'checkbox') return reg[field.key] ? 'Yes' : 'No';
     var v = reg[field.key];
     if(v == null && reg.extra_fields){
       try{ var ex = typeof reg.extra_fields === 'string' ? JSON.parse(reg.extra_fields) : reg.extra_fields; v = ex[field.key]; }catch(e){}
     }
+    if(field.type === 'checkbox') return (v === true || v === 'true') ? 'Yes' : 'No';
     return v == null ? '' : String(v);
   }
 
