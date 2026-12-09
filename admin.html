@@ -3,6 +3,8 @@
 <head>
 <script src="theme-init.js"></script>
 <script src="consent.js"></script>
+<style>html.ig-gate body{visibility:hidden!important;}</style>
+<script>document.documentElement.classList.add("ig-gate");</script>
 
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
@@ -2277,12 +2279,38 @@ window.addEventListener('unhandledrejection', function(e){
   console.error('[unhandled promise rejection]', e.reason);
 });
 
+/*  ADMIN GATE  */
+async function verifyAdminWithServer(token){
+  /* Render's free tier can take a while to wake up, so retry network errors / 5xx. */
+  for(var i=0;i<4;i++){
+    try{
+      var r = await fetch(EVENTS_API + '/api/admin-verify', {headers:{'Authorization':'Bearer '+token}});
+      if(r.ok){ var j = await r.json().catch(function(){return {};}); return j && j.ok === true ? 'ok' : 'error'; }
+      if(r.status === 401) return 'no-session';
+      if(r.status === 403) return 'not-admin';
+    }catch(e){}
+    await new Promise(function(res){ setTimeout(res, 3000); });
+  }
+  return 'error';
+}
+function showGateError(){
+  document.documentElement.classList.remove('ig-gate');
+  document.body.innerHTML = '<div style="font-family:system-ui,sans-serif;padding:40px;text-align:center;">Could not reach the server. <a href="" onclick="location.reload();return false;">Try again</a></div>';
+}
+
 /*  BOOT  */
 document.addEventListener('DOMContentLoaded', async function(){
   var c = getSupabase();
   var { data } = await c.auth.getSession();
   if(!data.session){ window.location.href='login.html'; return; }
-  if(data.session.user.email !== IG_ADMIN_EMAIL){ window.location.href='dashboard.html'; return; }
+  /* Gate: page stays blank until the API confirms this session is the admin.
+     The browser's own email check is not trusted. */
+  var verdict = await verifyAdminWithServer(data.session.access_token);
+  /* Server rejected the token: clear the stale session first, or login.html would bounce straight back here. */
+  if(verdict === 'no-session'){ try{ await c.auth.signOut(); }catch(e){} window.location.href='login.html?logout=1'; return; }
+  if(verdict === 'not-admin'){ window.location.href='dashboard.html'; return; }
+  if(verdict !== 'ok'){ showGateError(); return; }
+  document.documentElement.classList.remove('ig-gate');
   document.getElementById('topbarUser').textContent = data.session.user.email;
   loadStats();
   if(window.loadDashboard) loadDashboard();
@@ -3695,6 +3723,7 @@ var VT = (function(){
     document.getElementById('vtDesignStatus').style.display = 'none';
 
     _editingFields = (d.fields && d.fields.length) ? JSON.parse(JSON.stringify(d.fields)) : _defaultFields();
+    _dedupeKeys(_editingFields);
     _renderFieldsEditor();
 
     [['vtBgImage','vtBgPreview'],['vtHeaderImage','vtHeaderPreview'],['vtFooterImage','vtFooterPreview']].forEach(function(pair){
@@ -3761,8 +3790,36 @@ var VT = (function(){
     }).join('');
   }
 
+  /* Field keys identify each input on the public form and each value in the DB.
+     They MUST be unique, otherwise two fields share one input id / one value
+     (shows up as repeated answers and the wrong data in the voucher). */
+  function _keyBase(label){
+    return _slugify(label || '').replace(/-/g,'_') || 'field';
+  }
+  function _uniqueKey(base, ignoreIdx){
+    var taken = {};
+    _editingFields.forEach(function(f, i){
+      if(i !== ignoreIdx && !f._isSection && f.key) taken[f.key] = true;
+    });
+    var k = base, n = 2;
+    while(taken[k]) k = base + '_' + (n++);
+    return k;
+  }
+  /* Repairs duplicate keys already saved in a campaign (2nd+ duplicate gets _2, _3…).
+     Same rule is used by register.js and the API so all three agree. */
+  function _dedupeKeys(fields){
+    var seen = {};
+    fields.forEach(function(f){
+      if(f._isSection) return;
+      var base = f.key || 'field', k = base, n = 2;
+      while(seen[k]) k = base + '_' + (n++);
+      f.key = k; seen[k] = true;
+    });
+    return fields;
+  }
+
   function addField(){
-    _editingFields.push({ id:_uid(), key:'field_'+_editingFields.length, label:'New Field', type:'text', required:false });
+    _editingFields.push({ id:_uid(), key:_uniqueKey('new_field'), _autoKey:true, label:'New Field', type:'text', required:false });
     _renderFieldsEditor();
   }
 
@@ -3776,7 +3833,12 @@ var VT = (function(){
     if(!f) return;
     f[prop] = val;
     if(prop === 'label'){
-      if(!f.key || f.key.indexOf('field_') === 0) f.key = _slugify(val).replace(/-/g,'_') || f.key;
+      /* Only brand-new (unsaved) fields follow their label. Previously the key was
+         frozen to the first letter typed, so "Instagram" and "Industry" both became "i". */
+      if(f._autoKey || !f.key || f.key.indexOf('field_') === 0){
+        f._autoKey = true;
+        f.key = _uniqueKey(_keyBase(val), idx);
+      }
       return; // no re-render, avoids losing focus while typing
     }
     if(prop === 'required'){ return; }
@@ -3880,6 +3942,10 @@ var VT = (function(){
   async function savePageDesign(){
     if(!_activeCampaign) return;
 
+    /* Lock keys in: unique, and no longer tied to the label once saved */
+    _dedupeKeys(_editingFields);
+    _editingFields.forEach(function(f){ delete f._autoKey; });
+
     var design = {
       background_image:    document.getElementById('vtBgImage').value.trim(),
       header_image:         document.getElementById('vtHeaderImage').value.trim(),
@@ -3982,17 +4048,19 @@ var VT = (function(){
   /* ── Return the active campaign's field definitions (excluding sections) ── */
   function _activeFields(){
     var d = (_activeCampaign && _activeCampaign.page_design) || {};
-    return (d.fields || []).filter(function(f){ return !f._isSection; });
+    /* Deduped copy so display matches how register.js / the API stored the values */
+    var copy = JSON.parse(JSON.stringify(d.fields || []));
+    return _dedupeKeys(copy).filter(function(f){ return !f._isSection; });
   }
 
   /* ── Get a field's value from a registration row ──
      Checks the named DB column first, then falls back to extra_fields JSON. */
   function _getVal(reg, field){
-    if(field.type === 'checkbox') return reg[field.key] ? 'Yes' : 'No';
     var v = reg[field.key];
     if(v == null && reg.extra_fields){
       try{ var ex = typeof reg.extra_fields === 'string' ? JSON.parse(reg.extra_fields) : reg.extra_fields; v = ex[field.key]; }catch(e){}
     }
+    if(field.type === 'checkbox') return (v === true || v === 'true') ? 'Yes' : 'No';
     return v == null ? '' : String(v);
   }
 

@@ -61,6 +61,28 @@ var REG = (function () {
     _renderForm();
   }
 
+  /* Single source of truth for the form's fields. Keys must be unique: two fields
+     sharing a key share one input id and one value (repeated / wrong answers).
+     Campaigns saved with duplicate keys are repaired here (2nd+ gets _2, _3…);
+     admin and the API apply the same rule so everything lines up. */
+  function _getFields() {
+    var base = (_design.fields && _design.fields.length)
+      ? _design.fields
+      : [
+          { key:'full_name', label:'Full Name',     type:'text',  required:true },
+          { key:'phone',     label:'Phone Number',  type:'tel',   required:true },
+          { key:'email',     label:'Email Address', type:'email', required:true }
+        ];
+    var seen = {};
+    return base.map(function (f) {
+      if (f._isSection) return f;
+      var b = f.key || 'field', k = b, n = 2;
+      while (seen[k]) k = b + '_' + (n++);
+      seen[k] = true;
+      return k === f.key ? f : Object.assign({}, f, { key: k });
+    });
+  }
+
   /* Build a single field's HTML from a field definition */
   function _fieldHtml(f) {
     var id      = 'rg_' + f.key;
@@ -114,14 +136,7 @@ var REG = (function () {
       ? '<img src="' + _esc(_design.footer_image) + '" style="max-width:100%;max-height:60px;display:block;margin:18px auto 0;">'
       : '';
 
-    /* Use page_design.fields if they exist, otherwise fall back to the three core fields */
-    var fields = (_design.fields && _design.fields.length)
-      ? _design.fields
-      : [
-          { key:'full_name', label:'Full Name',     type:'text',  required:true },
-          { key:'phone',     label:'Phone Number',  type:'tel',   required:true },
-          { key:'email',     label:'Email Address', type:'email', required:true }
-        ];
+    var fields = _getFields();
 
     var fieldsHtml = fields.map(_fieldHtml).join('');
 
@@ -140,13 +155,7 @@ var REG = (function () {
     errBox.innerHTML = '';
 
     /* Collect every field's value by key */
-    var fields = (_design.fields && _design.fields.length)
-      ? _design.fields
-      : [
-          { key:'full_name', label:'Full Name',     type:'text',  required:true },
-          { key:'phone',     label:'Phone Number',  type:'tel',   required:true },
-          { key:'email',     label:'Email Address', type:'email', required:true }
-        ];
+    var fields = _getFields();
 
     var values   = {};
     var missing  = [];
@@ -206,7 +215,7 @@ var REG = (function () {
 
     card.innerHTML =
       '<div class="rg-success">' +
-        '<h1 class="rg-title">You\'re registered! 🎉</h1>' +
+        '<h1 class="rg-title">You\'re registered!</h1>' +
         '<p class="rg-sub">' + _esc(thankYou) + '</p>' +
         codeBlock +
       '</div>';
