@@ -342,6 +342,104 @@ tr:hover td{background:var(--bg2);}
 .vt-dropzone.vt-dz-over{border-color:var(--gold);background:var(--gold-dim);}
 .vt-dz-text{font-size:11.5px;color:var(--text3);}
 .vt-dz-uploading{opacity:.6;pointer-events:none;}
+
+/* ── Impactgrid Form page ── */
+#page-vouchers .ws-layout{grid-template-columns:minmax(0,1fr);}
+#page-vouchers .ws-sticky{display:none;}
+#page-vouchers .field-label{font-family:var(--fb);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text);margin-bottom:6px;}
+#page-vouchers .field-hint{font-size:11.5px;line-height:1.5;margin-top:6px;}
+.btn-quiet{background:none;border:1px solid transparent;color:var(--text2);}
+.btn-quiet:hover{background:var(--bg2);color:var(--text);}
+.btn-quiet.is-danger{color:var(--red);}
+.btn-quiet.is-danger:hover{background:var(--red-dim);color:var(--red);}
+.vt-camps{display:flex;flex-direction:column;gap:12px;}
+.vt-camp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 24px;align-items:start;padding:18px 20px;border:1px solid var(--border);border-radius:var(--r2);background:var(--card);transition:border-color .15s;}
+.vt-camp:hover{border-color:var(--border2);}
+.vt-camp.is-paused .vt-camp-name{color:var(--text2);}
+.vt-camp-name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;letter-spacing:-.01em;}
+.vt-badge{font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:100px;background:var(--bg3);color:var(--text2);}
+.vt-badge.is-on{background:var(--green-dim);color:var(--green);}
+.vt-badge.is-voucher{background:var(--gold-dim);color:var(--gold);}
+.vt-camp-meta{font-size:12px;color:var(--text3);margin-top:4px;}
+.vt-link{display:flex;gap:8px;align-items:center;margin-top:12px;max-width:560px;}
+.vt-link input{flex:1;min-width:0;font-family:var(--fm);font-size:11.5px;padding:7px 10px;color:var(--text2);}
+.vt-count{text-align:right;min-width:64px;}
+.vt-count b{display:block;font-size:28px;font-weight:800;line-height:1;letter-spacing:-.02em;}
+.vt-count span{font-size:11.5px;color:var(--text3);}
+.vt-camp-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:14px;border-top:1px solid var(--border);}
+.vt-spacer{flex:1;}
+.vt-empty{padding:40px 20px;text-align:center;color:var(--text3);border:1px dashed var(--border2);border-radius:var(--r2);}
+.vt-empty b{display:block;color:var(--text);font-size:14px;margin-bottom:4px;}
+
+.vt-editor{margin-top:20px;border:1px solid var(--border2);border-radius:var(--r2);background:var(--card);}
+.vt-ed-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--bg2);border-radius:var(--r2) var(--r2) 0 0;flex-wrap:wrap;}
+.vt-ed-head h2{font-size:15px;margin:0;font-weight:800;letter-spacing:-.01em;}
+.vt-ed-body{padding:0 20px;}
+.vt-sec{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px 36px;padding:24px 0;border-bottom:1px solid var(--border);}
+.vt-sec:last-child{border-bottom:none;}
+.vt-sec-title{font-size:13.5px;font-weight:700;}
+.vt-sec-sub{font-size:12px;color:var(--text3);margin-top:4px;line-height:1.5;}
+.vt-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+.vt-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+.vt-span2{grid-column:1/-1;}
+.vt-check{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--text2);cursor:pointer;margin-top:10px;}
+.vt-check input{width:auto;margin:0;padding:0;flex:none;box-shadow:none;}
+#page-vouchers .vt-dropzone{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
+.vt-color{width:64px;height:38px;padding:2px;cursor:pointer;border-radius:var(--r);}
+.vt-ed-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--border);background:var(--bg2);border-radius:0 0 var(--r2) var(--r2);}
+.vt-ed-foot .vt-note{font-size:11.5px;color:var(--text3);}
+
+.vt-fields-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:18px 0 10px;}
+.vt-fields-bar h3{font-size:13px;font-weight:700;margin:0;}
+.vt-field{display:grid;grid-template-columns:auto minmax(0,1fr) 120px auto auto;gap:8px 10px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg2);}
+.vt-field.is-section{grid-template-columns:auto minmax(0,1fr) auto auto;background:var(--bg3);margin-top:8px;}
+.vt-field.is-section .vt-f-label{font-weight:700;}
+.vt-f-label,.vt-f-type{padding:7px 9px;font-size:12.5px;background:var(--card);}
+.vt-f-tag{font-size:11px;font-weight:600;color:var(--text3);padding:0 4px;}
+.vt-req{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--text2);white-space:nowrap;cursor:pointer;margin:0;}
+.vt-req input{width:auto;margin:0;padding:0;box-shadow:none;}
+.vt-mv{display:flex;flex-direction:column;gap:2px;}
+.vt-ic{width:24px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;color:var(--text3);font-size:15px;line-height:1;padding:0;}
+.vt-ic:hover:not(:disabled){background:var(--card);color:var(--text);}
+.vt-ic:disabled{opacity:.25;cursor:default;}
+.vt-ic.vt-ic-del{width:28px;height:28px;font-size:18px;}
+.vt-ic.vt-ic-del:hover{background:var(--red-dim);color:var(--red);}
+.vt-opts{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;padding:2px 0 2px 34px;}
+.vt-opt{display:flex;gap:6px;align-items:center;}
+.vt-opt input{padding:6px 9px;font-size:12px;background:var(--card);}
+
+.vt-regs{margin-top:24px;padding-top:22px;border-top:1px solid var(--border);}
+.vt-regs-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:14px;}
+.vt-regs-head h2{font-size:15px;margin:0;font-weight:800;letter-spacing:-.01em;}
+.vt-regs-sub{font-size:12px;color:var(--text3);margin-top:2px;}
+.vt-regs-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.vt-regs-tools input[type=search]{width:220px;padding:6px 11px;font-size:12px;}
+.vt-table-wrap{border:1px solid var(--border);border-radius:var(--r2);overflow:auto;max-height:560px;background:var(--card);}
+.vt-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;}
+.vt-table th{position:sticky;top:0;z-index:1;background:var(--bg2);font-family:var(--fb);font-size:11.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--text2);padding:10px 14px;border-bottom:1px solid var(--border);white-space:nowrap;}
+.vt-table td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:top;}
+.vt-table tr:last-child td{border-bottom:none;}
+.vt-table td.vt-code{font-family:var(--fm);font-size:12px;font-weight:500;white-space:nowrap;}
+.vt-table td.vt-nowrap{white-space:nowrap;}
+.vt-table td.vt-wrap{min-width:130px;max-width:260px;}
+.vt-table td.vt-muted{color:var(--text3);}
+@media(max-width:820px){
+  .vt-sec{grid-template-columns:1fr;gap:14px;padding:20px 0;}
+  .vt-grid2,.vt-grid3{grid-template-columns:1fr;}
+  .vt-camp{grid-template-columns:minmax(0,1fr);}
+  .vt-count{text-align:left;display:flex;align-items:baseline;gap:6px;order:-1;}
+  .vt-count b{font-size:22px;}
+  .vt-field,.vt-field.is-section{grid-template-columns:auto minmax(0,1fr) auto auto;}
+  .vt-field > .vt-mv{grid-column:1;grid-row:1 / 3;}
+  .vt-field > .vt-f-label{grid-column:2 / span 2;grid-row:1;}
+  .vt-field > .vt-ic-del{grid-column:4;grid-row:1;}
+  .vt-field > .vt-f-type{grid-column:2;grid-row:2;}
+  .vt-field > .vt-req{grid-column:3 / span 2;grid-row:2;justify-self:end;}
+  .vt-field.is-section > .vt-mv{grid-row:1;}
+  .vt-opts{padding-left:0;}
+  .vt-f-tag{display:none;}
+  .vt-regs-tools input[type=search]{width:100%;flex:1 1 100%;}
+}
 </style>
 <link rel="stylesheet" href="premium-admin.css"/>
 <link rel="stylesheet" href="scrollbars.css"/>
@@ -1656,125 +1754,138 @@ If you have any questions, just reply to this email.
                   <div class="empty"><div class="empty-ico"> </div><div class="empty-txt">Loading campaigns…</div></div>
                 </div>
 
-                <!-- PAGE DESIGN EDITOR (hidden until "Customize Page" clicked) -->
-                <div id="vtDesignEditor" style="display:none;margin-top:18px;padding:18px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);">
-                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-                    <h2 id="vtDesignTitle" style="font-size:15px;margin:0;">Customize Registration Page</h2>
-                    <button class="btn btn-ghost btn-sm" onclick="VT.closeDesignEditor()"> Close</button>
-                  </div>
-
-                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
-                    <div class="field-group">
-                      <div class="field-label">Background image</div>
-                      <div class="vt-dropzone" id="vtBgDropzone" ondragover="VT.dzDragOver(event,this)" ondragleave="VT.dzDragLeave(event,this)" ondrop="VT.dzDrop(event,'vtBgImage','vtBgPreview')" onclick="document.getElementById('vtBgFile').click()">
-                        <input type="file" id="vtBgFile" accept="image/*" style="display:none;" onchange="VT.handleFileInput(event,'vtBgImage','vtBgPreview')">
-                        <img id="vtBgPreview" style="display:none;max-width:100%;max-height:70px;border-radius:6px;margin-bottom:6px;">
-                        <div class="vt-dz-text">Drag &amp; drop or click to upload</div>
-                      </div>
-                      <input type="hidden" id="vtBgImage">
-                      <div class="field-hint">Covers the full page behind the form</div>
-                    </div>
-                    <div class="field-group">
-                      <div class="field-label">Header image</div>
-                      <div class="vt-dropzone" id="vtHeaderDropzone" ondragover="VT.dzDragOver(event,this)" ondragleave="VT.dzDragLeave(event,this)" ondrop="VT.dzDrop(event,'vtHeaderImage','vtHeaderPreview')" onclick="document.getElementById('vtHeaderFile').click()">
-                        <input type="file" id="vtHeaderFile" accept="image/*" style="display:none;" onchange="VT.handleFileInput(event,'vtHeaderImage','vtHeaderPreview')">
-                        <img id="vtHeaderPreview" style="display:none;max-width:100%;max-height:70px;border-radius:6px;margin-bottom:6px;">
-                        <div class="vt-dz-text">Drag &amp; drop or click to upload</div>
-                      </div>
-                      <input type="hidden" id="vtHeaderImage">
-                      <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:11.5px;color:var(--text2);cursor:pointer;">
-                        <input type="checkbox" id="vtHeaderCover" style="margin:0;"> Cover whole form (full-bleed)
-                      </label>
-                      <div class="field-hint">Shown above the headline — or stretched behind the entire form if "cover" is on</div>
-                    </div>
-                    <div class="field-group">
-                      <div class="field-label">Footer image</div>
-                      <div class="vt-dropzone" id="vtFooterDropzone" ondragover="VT.dzDragOver(event,this)" ondragleave="VT.dzDragLeave(event,this)" ondrop="VT.dzDrop(event,'vtFooterImage','vtFooterPreview')" onclick="document.getElementById('vtFooterFile').click()">
-                        <input type="file" id="vtFooterFile" accept="image/*" style="display:none;" onchange="VT.handleFileInput(event,'vtFooterImage','vtFooterPreview')">
-                        <img id="vtFooterPreview" style="display:none;max-width:100%;max-height:70px;border-radius:6px;margin-bottom:6px;">
-                        <div class="vt-dz-text">Drag &amp; drop or click to upload</div>
-                      </div>
-                      <input type="hidden" id="vtFooterImage">
-                      <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:11.5px;color:var(--text2);cursor:pointer;">
-                        <input type="checkbox" id="vtFooterCover" style="margin:0;"> Cover whole form (full-bleed)
-                      </label>
-                      <div class="field-hint">Shown at the bottom — or stretched behind the entire form if "cover" is on</div>
-                    </div>
-                    <div class="field-group">
-                      <div class="field-label">Accent colour</div>
-                      <input type="color" id="vtAccentColor" value="#FFD400" style="width:100%;height:38px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);cursor:pointer;"/>
-                      <div class="field-hint">Used for the button and code highlight</div>
+                <!-- PAGE DESIGN EDITOR (hidden until "Customize page" clicked) -->
+                <div id="vtDesignEditor" class="vt-editor" style="display:none;">
+                  <div class="vt-ed-head">
+                    <h2 id="vtDesignTitle">Customize registration page</h2>
+                    <div style="display:flex;gap:8px;">
+                      <button class="btn btn-ghost btn-sm" onclick="window.open(document.getElementById('vtPreviewLink').dataset.url,'_blank')">Preview page</button>
+                      <button class="btn btn-gold btn-sm" onclick="VT.savePageDesign()">Save changes</button>
+                      <button class="btn btn-quiet btn-sm" onclick="VT.closeDesignEditor()">Close</button>
                     </div>
                   </div>
 
-                  <div style="margin-top:14px;">
-                    <div class="field-group">
-                      <div class="field-label">Headline</div>
-                      <input type="text" id="vtHeadline" class="form-input" placeholder="Lagos Market Test Run"/>
-                    </div>
-                  </div>
-                  <div style="margin-top:14px;">
-                    <div class="field-group">
-                      <div class="field-label">Subheadline / intro copy</div>
-                      <textarea id="vtSubheadline" rows="2" class="form-input" style="resize:vertical;" placeholder="Fill in your details below to register and get your voucher code."></textarea>
-                    </div>
-                  </div>
-                  <div style="margin-top:14px;">
-                    <div class="field-group">
-                      <div class="field-label">Button text</div>
-                      <input type="text" id="vtButtonText" class="form-input" placeholder="Get My Voucher Code"/>
-                    </div>
-                  </div>
-                  <div style="margin-top:14px;">
-                    <div class="field-group">
-                      <div class="field-label">Thank-you message (shown after submitting)</div>
-                      <textarea id="vtThankYou" rows="2" class="form-input" style="resize:vertical;" placeholder="Show this code on arrival to redeem your voucher."></textarea>
-                    </div>
-                  </div>
-
-                  <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">
-                    <div class="field-group" style="max-width:320px;margin-bottom:14px;">
-                      <div class="field-label">Form type</div>
-                      <select id="vtFormType2" class="form-input" onchange="VT.setFormType(this.value)">
-                        <option value="voucher">Voucher Form (issues a code)</option>
-                        <option value="research">Research Form (no code)</option>
-                      </select>
-                      <div class="field-hint">Research forms collect answers only — guests don't receive a voucher code.</div>
-                    </div>
-
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-                      <h2 style="font-size:14px;margin:0;">Form Fields</h2>
-                      <div style="display:flex;gap:6px;">
-                        <button class="btn btn-ghost btn-sm" onclick="VT.addSection()">+ New Section</button>
-                        <button class="btn btn-ghost btn-sm" onclick="VT.addField()">+ Add Field</button>
+                  <div class="vt-ed-body">
+                    <div class="vt-sec">
+                      <div><div class="vt-sec-title">Wording</div><div class="vt-sec-sub">What guests read. Leave a box empty to use the default.</div></div>
+                      <div class="vt-grid2">
+                        <div class="field-group">
+                          <div class="field-label">Headline</div>
+                          <input type="text" id="vtHeadline" class="form-input" placeholder="Lagos Market Test Run"/>
+                        </div>
+                        <div class="field-group">
+                          <div class="field-label">Button text</div>
+                          <input type="text" id="vtButtonText" class="form-input" placeholder="Get My Voucher Code"/>
+                        </div>
+                        <div class="field-group vt-span2">
+                          <div class="field-label">Intro text</div>
+                          <textarea id="vtSubheadline" rows="2" class="form-input" style="resize:vertical;" placeholder="Fill in your details below to register and get your voucher code."></textarea>
+                        </div>
+                        <div class="field-group vt-span2">
+                          <div class="field-label">Thank-you message</div>
+                          <textarea id="vtThankYou" rows="2" class="form-input" style="resize:vertical;" placeholder="Show this code on arrival to redeem your voucher."></textarea>
+                          <div class="field-hint">Shown after a guest submits the form.</div>
+                        </div>
                       </div>
                     </div>
-                    <div id="vtFieldsList" style="display:flex;flex-direction:column;gap:8px;"></div>
-                    <div class="field-hint" style="margin-top:8px;">These appear on the public registration page in this order. Add custom fields or edit/remove the defaults.</div>
+
+                    <div class="vt-sec">
+                      <div><div class="vt-sec-title">Images and colour</div><div class="vt-sec-sub">All optional. These change how the public page looks.</div></div>
+                      <div>
+                        <div class="vt-grid3">
+                          <div class="field-group">
+                          <div class="field-label">Background</div>
+                          <div class="vt-dropzone" id="vtBgDropzone" ondragover="VT.dzDragOver(event,this)" ondragleave="VT.dzDragLeave(event,this)" ondrop="VT.dzDrop(event,'vtBgImage','vtBgPreview')" onclick="document.getElementById('vtBgFile').click()">
+                            <input type="file" id="vtBgFile" accept="image/*" style="display:none;" onchange="VT.handleFileInput(event,'vtBgImage','vtBgPreview')">
+                            <img id="vtBgPreview" style="display:none;max-width:100%;max-height:70px;border-radius:6px;margin-bottom:6px;" alt="">
+                            <div class="vt-dz-text">Drop an image or click to upload</div>
+                          </div>
+                          <input type="hidden" id="vtBgImage">
+                          
+                          <div class="field-hint">Fills the page behind the form.</div>
+                        </div>
+                          <div class="field-group">
+                          <div class="field-label">Header</div>
+                          <div class="vt-dropzone" id="vtHeaderDropzone" ondragover="VT.dzDragOver(event,this)" ondragleave="VT.dzDragLeave(event,this)" ondrop="VT.dzDrop(event,'vtHeaderImage','vtHeaderPreview')" onclick="document.getElementById('vtHeaderFile').click()">
+                            <input type="file" id="vtHeaderFile" accept="image/*" style="display:none;" onchange="VT.handleFileInput(event,'vtHeaderImage','vtHeaderPreview')">
+                            <img id="vtHeaderPreview" style="display:none;max-width:100%;max-height:70px;border-radius:6px;margin-bottom:6px;" alt="">
+                            <div class="vt-dz-text">Drop an image or click to upload</div>
+                          </div>
+                          <input type="hidden" id="vtHeaderImage">
+                          <label class="vt-check"><input type="checkbox" id="vtHeaderCover"> Stretch behind the whole form</label>
+                          <div class="field-hint">Sits above the headline.</div>
+                        </div>
+                          <div class="field-group">
+                          <div class="field-label">Footer</div>
+                          <div class="vt-dropzone" id="vtFooterDropzone" ondragover="VT.dzDragOver(event,this)" ondragleave="VT.dzDragLeave(event,this)" ondrop="VT.dzDrop(event,'vtFooterImage','vtFooterPreview')" onclick="document.getElementById('vtFooterFile').click()">
+                            <input type="file" id="vtFooterFile" accept="image/*" style="display:none;" onchange="VT.handleFileInput(event,'vtFooterImage','vtFooterPreview')">
+                            <img id="vtFooterPreview" style="display:none;max-width:100%;max-height:70px;border-radius:6px;margin-bottom:6px;" alt="">
+                            <div class="vt-dz-text">Drop an image or click to upload</div>
+                          </div>
+                          <input type="hidden" id="vtFooterImage">
+                          <label class="vt-check"><input type="checkbox" id="vtFooterCover"> Stretch behind the whole form</label>
+                          <div class="field-hint">Sits below the button.</div>
+                        </div>
+                        </div>
+                        <div class="field-group" style="margin-top:18px;">
+                          <div class="field-label">Accent colour</div>
+                          <input type="color" id="vtAccentColor" class="vt-color" value="#FFD400"/>
+                          <div class="field-hint">Used for the button and the voucher code.</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="vt-sec">
+                      <div><div class="vt-sec-title">Form fields</div><div class="vt-sec-sub">Guests see these in the order shown. Use the arrows to move a field up or down.</div></div>
+                      <div>
+                        <div class="field-group" style="max-width:340px;">
+                          <div class="field-label">Form type</div>
+                          <select id="vtFormType2" class="form-input" onchange="VT.setFormType(this.value)">
+                            <option value="voucher">Voucher form (issues a code)</option>
+                            <option value="research">Research form (no code)</option>
+                          </select>
+                          <div class="field-hint">Research forms only collect answers. Guests don't get a code.</div>
+                        </div>
+                        <div class="vt-fields-bar">
+                          <h3>Fields</h3>
+                          <div style="display:flex;gap:6px;">
+                            <button class="btn btn-ghost btn-sm" onclick="VT.addSection()">Add section</button>
+                            <button class="btn btn-ghost btn-sm" onclick="VT.addField()">Add field</button>
+                          </div>
+                        </div>
+                        <div id="vtFieldsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                    <button class="btn btn-gold btn-sm" onclick="VT.savePageDesign()">Save Page Design</button>
-                    <button class="btn btn-ghost btn-sm" id="vtPreviewLink" onclick="window.open(this.dataset.url,'_blank')">Preview Page </button>
-                    <span style="font-size:11px;color:var(--text3);">Leave any field blank to use the default.</span>
+                  <div class="vt-ed-foot">
+                    <button class="btn btn-gold btn-sm" onclick="VT.savePageDesign()">Save changes</button>
+                    <button class="btn btn-ghost btn-sm" id="vtPreviewLink" onclick="window.open(this.dataset.url,'_blank')">Preview page</button>
+                    <span class="vt-note">Save before you preview, so you see your latest changes.</span>
+                    <div id="vtDesignStatus" style="display:none;"></div>
                   </div>
-                  <div id="vtDesignStatus" style="display:none;margin-top:10px;"></div>
                 </div>
 
-                <div id="vtRegistrationsCard" style="display:none;margin-top:18px;padding-top:18px;border-top:1px solid var(--border);">
-                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-                    <h2 id="vtRegTitle" style="font-size:15px;margin:0;">Registrations</h2>
-                    <button class="btn btn-ghost btn-sm" onclick="VT.exportCSV()">Export CSV</button>
-                    <button class="btn btn-ghost btn-sm" id="vtExportPdfBtn" onclick="VT.exportPDF()"> Export PDF (+ AI insights)</button>
+                <div id="vtRegistrationsCard" class="vt-regs" style="display:none;">
+                  <div class="vt-regs-head">
+                    <div>
+                      <h2 id="vtRegTitle">Entries</h2>
+                      <div class="vt-regs-sub" id="vtRegCount"></div>
+                    </div>
+                    <div class="vt-regs-tools">
+                      <input type="search" id="vtRegSearch" placeholder="Search entries" aria-label="Search entries" oninput="VT.filterRegs(this.value)">
+                      <button class="btn btn-ghost btn-sm" onclick="VT.exportCSV()">Export CSV</button>
+                      <button class="btn btn-ghost btn-sm" id="vtExportPdfBtn" onclick="VT.exportPDF()">Export PDF with insights</button>
+                    </div>
                   </div>
-                  <div style="overflow-x:auto;">
-                    <table style="width:100%;border-collapse:collapse;font-size:12.5px;" id="vtRegTable">
+                  <div class="vt-table-wrap">
+                    <table class="vt-table" id="vtRegTable">
                       <thead>
-                        <tr id="vtRegHead" style="color:var(--text3);text-transform:uppercase;font-size:10.5px;"></tr>
+                        <tr id="vtRegHead"></tr>
                       </thead>
                       <tbody id="vtRegBody"></tbody>
                     </table>
-                    <div class="empty" id="vtRegEmpty" style="display:none;"><div class="empty-txt">No registrations yet.</div></div>
+                    <div class="empty" id="vtRegEmpty" style="display:none;"><div class="empty-txt">No entries yet.</div></div>
                   </div>
                 </div>
 
@@ -3633,35 +3744,36 @@ var VT = (function(){
     _campaigns = data || [];
 
     if(!_campaigns.length){
-      listEl.innerHTML = '<div class="empty"><div class="empty-ico"> </div><div class="empty-txt">No campaigns yet — create one above.</div></div>';
+      listEl.innerHTML = '<div class="vt-empty"><b>No forms yet</b>Click "+ New Form" to create your first voucher or research form.</div>';
       return;
     }
 
-    listEl.innerHTML = '<div style="display:flex;flex-direction:column;gap:10px;">' + _campaigns.map(function(c){
+    listEl.innerHTML = '<div class="vt-camps">' + _campaigns.map(function(c){
       var publicUrl = location.origin + '/register.html?c=' + encodeURIComponent(c.slug);
       var formType  = (c.page_design && c.page_design.form_type) || (c.prefix ? 'voucher' : 'research');
-      var typeBadge = formType === 'research'
-        ? '<span style="font-size:10.5px;padding:2px 8px;border-radius:20px;margin-left:4px;background:var(--bg3);color:var(--text2);">Research</span>'
-        : '<span style="font-size:10.5px;padding:2px 8px;border-radius:20px;margin-left:4px;background:var(--gold-dim,#222);color:var(--gold,#fff);">Voucher</span>';
-      var subline   = formType === 'research'
-        ? 'Research form · Entries: ' + (c.next_seq ? (c.next_seq-1) : 0)
-        : 'Prefix: '+esc(c.prefix||'—')+' · Issued so far: '+((c.next_seq||1)-1);
-      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--border);border-radius:var(--r);flex-wrap:wrap;">'
-        + '<div style="min-width:220px;flex:1;">'
-        + '<div style="font-weight:600;font-size:13.5px;">'+esc(c.name)
-        + ' <span style="font-size:10.5px;padding:2px 8px;border-radius:20px;margin-left:4px;background:'+(c.active?'var(--green-dim)':'var(--bg3)')+';color:'+(c.active?'var(--green)':'var(--text3)')+';">'+(c.active?'Active':'Paused')+'</span>'
-        + typeBadge + '</div>'
-        + '<div style="font-size:11px;color:var(--text3);margin-top:2px;">'+subline+'</div>'
-        + '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;">'
-        + '<input readonly value="'+esc(publicUrl)+'" style="flex:1;min-width:160px;font-family:var(--fm);font-size:11px;padding:6px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;color:var(--text2);">'
-        + '<button class="btn btn-ghost btn-sm" onclick="VT.copyLink(this)" data-url="'+esc(publicUrl)+'">Copy</button>'
-        + '</div></div>'
-        + '<div style="display:flex;gap:8px;flex-wrap:wrap;">'
-        + '<button class="btn btn-ghost btn-sm" onclick="VT.viewRegistrations(\''+c.id+'\')">View entries</button>'
-        + '<button class="btn btn-ghost btn-sm" onclick="VT.openDesignEditor(\''+c.id+'\')">Customize Page</button>'
-        + '<button class="btn btn-ghost btn-sm" onclick="VT.toggleActive(\''+c.id+'\', '+(!c.active)+')">'+(c.active?'Pause':'Resume')+'</button>'
-        + '<button class="btn btn-red btn-sm" onclick="VT.deleteCampaign(\''+c.id+'\',\''+esc(c.name)+'\')"> Delete</button>'
-        + '</div></div>';
+      var isRes     = formType === 'research';
+      var total     = c.next_seq ? (c.next_seq - 1) : 0;
+      var meta      = isRes ? 'Research form' : ('Voucher form, code prefix ' + esc(c.prefix || '—'));
+      return '<div class="vt-camp' + (c.active ? '' : ' is-paused') + '">'
+        + '<div style="min-width:0;">'
+        +   '<div class="vt-camp-name">' + esc(c.name)
+        +     '<span class="vt-badge ' + (c.active ? 'is-on' : '') + '">' + (c.active ? 'Active' : 'Paused') + '</span>'
+        +   '</div>'
+        +   '<div class="vt-camp-meta">' + meta + '</div>'
+        +   '<div class="vt-link">'
+        +     '<input readonly value="' + esc(publicUrl) + '" aria-label="Public link" onclick="this.select()">'
+        +     '<button class="btn btn-ghost btn-sm" onclick="VT.copyLink(this)" data-url="' + esc(publicUrl) + '">Copy link</button>'
+        +   '</div>'
+        + '</div>'
+        + '<div class="vt-count"><b>' + total + '</b><span>' + (isRes ? 'entries' : 'vouchers issued') + '</span></div>'
+        + '<div class="vt-camp-actions">'
+        +   '<button class="btn btn-gold btn-sm" onclick="VT.viewRegistrations(\'' + c.id + '\')">View entries</button>'
+        +   '<button class="btn btn-ghost btn-sm" onclick="VT.openDesignEditor(\'' + c.id + '\')">Customize page</button>'
+        +   '<span class="vt-spacer"></span>'
+        +   '<button class="btn btn-quiet btn-sm" onclick="VT.toggleActive(\'' + c.id + '\', ' + (!c.active) + ')">' + (c.active ? 'Pause' : 'Resume') + '</button>'
+        +   '<button class="btn btn-quiet btn-sm is-danger" onclick="VT.deleteCampaign(\'' + c.id + '\',\'' + esc(c.name) + '\')">Delete</button>'
+        + '</div>'
+        + '</div>';
     }).join('') + '</div>';
   }
 
@@ -3747,47 +3859,60 @@ var VT = (function(){
   function _renderFieldsEditor(){
     var list = document.getElementById('vtFieldsList');
     if(!list) return;
-    list.innerHTML = _editingFields.map(function(f, idx){
+    var up   = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5 5 3.5l3 3"/></svg>';
+    var down = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5 5 6.5l3-3"/></svg>';
+    var TYPES = { text:'Text', email:'Email', tel:'Phone', number:'Number', textarea:'Long text', select:'Dropdown', checkbox:'Checkbox' };
+    var lastIdx = _editingFields.length - 1;
 
-      /* ── Section header ── */
+    list.innerHTML = _editingFields.map(function(f, idx){
+      var mv = '<div class="vt-mv">'
+        + '<button type="button" class="vt-ic" title="Move up" aria-label="Move up"' + (idx === 0 ? ' disabled' : '') + ' onclick="VT.moveField(' + idx + ',-1)">' + up + '</button>'
+        + '<button type="button" class="vt-ic" title="Move down" aria-label="Move down"' + (idx === lastIdx ? ' disabled' : '') + ' onclick="VT.moveField(' + idx + ',1)">' + down + '</button>'
+        + '</div>';
+
+      /* Section header */
       if(f._isSection){
-        return '<div style="display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;margin-top:6px;">'
-          + '<span style="font-size:13px;"> </span>'
-          + '<input type="text" value="'+esc(f.label)+'" placeholder="Section name" style="flex:1;font-weight:700;font-size:12.5px;padding:6px 9px;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--text);" oninput="VT.updateSectionLabel('+idx+',this.value)">'
-          + '<span style="font-size:10px;font-family:var(--fm);color:var(--text3);white-space:nowrap;padding:0 4px;">SECTION</span>'
-          + '<button class="btn btn-ghost btn-sm" onclick="VT.removeField('+idx+')" title="Remove section">&times;</button>'
+        return '<div class="vt-field is-section">' + mv
+          + '<input type="text" class="vt-f-label" value="' + esc(f.label) + '" placeholder="Section name" aria-label="Section name" oninput="VT.updateSectionLabel(' + idx + ',this.value)">'
+          + '<span class="vt-f-tag">Section</span>'
+          + '<button type="button" class="vt-ic vt-ic-del" onclick="VT.removeField(' + idx + ')" title="Remove section" aria-label="Remove section">&times;</button>'
           + '</div>';
       }
 
-      /* ── Regular field ── */
+      /* Regular field */
       var optionsHtml = '';
       if(f.type === 'select'){
         var opts = f.options || [];
-        optionsHtml = '<div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;padding-left:4px;" id="opts-'+idx+'">'
+        optionsHtml = '<div class="vt-opts" id="opts-' + idx + '">'
           + opts.map(function(o, oi){
-              return '<div style="display:flex;gap:6px;align-items:center;">'
-                + '<input type="text" value="'+esc(o)+'" placeholder="Option '+(oi+1)+'" style="flex:1;padding:5px 8px;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;" oninput="VT.updateOption('+idx+','+oi+',this.value)">'
-                + '<button class="btn btn-ghost btn-sm" onclick="VT.removeOption('+idx+','+oi+')" title="Remove option" style="width:26px;height:26px;padding:0;font-size:12px;flex-shrink:0;">&times;</button>'
+              return '<div class="vt-opt">'
+                + '<input type="text" value="' + esc(o) + '" placeholder="Option ' + (oi + 1) + '" aria-label="Option ' + (oi + 1) + '" oninput="VT.updateOption(' + idx + ',' + oi + ',this.value)">'
+                + '<button type="button" class="vt-ic vt-ic-del" onclick="VT.removeOption(' + idx + ',' + oi + ')" title="Remove option" aria-label="Remove option">&times;</button>'
                 + '</div>';
             }).join('')
-          + '<button class="btn btn-ghost btn-sm" onclick="VT.addOption('+idx+')" style="align-self:flex-start;margin-top:2px;font-size:11px;">+ Add option</button>'
+          + '<button type="button" class="btn btn-ghost btn-sm" onclick="VT.addOption(' + idx + ')" style="align-self:flex-start;">Add option</button>'
           + '</div>';
       }
 
-      return '<div style="padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;">'
-        + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'
-        + '<input type="text" value="'+esc(f.label)+'" placeholder="Field label" style="flex:1;min-width:140px;padding:7px 9px;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12.5px;" oninput="VT.updateField('+idx+',\'label\',this.value)">'
-        + '<select style="padding:7px 9px;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12.5px;" onchange="VT.updateField('+idx+',\'type\',this.value)">'
-        + ['text','email','tel','number','textarea','select','checkbox'].map(function(t){
-            return '<option value="'+t+'"'+(f.type===t?' selected':'')+'>'+(t==='tel'?'Phone':t==='select'?'Dropdown':t==='textarea'?'Long text':t.charAt(0).toUpperCase()+t.slice(1))+'</option>';
-          }).join('')
+      return '<div class="vt-field">' + mv
+        + '<input type="text" class="vt-f-label" value="' + esc(f.label) + '" placeholder="Field label" aria-label="Field label" oninput="VT.updateField(' + idx + ',\'label\',this.value)">'
+        + '<select class="vt-f-type" aria-label="Field type" onchange="VT.updateField(' + idx + ',\'type\',this.value)">'
+        + Object.keys(TYPES).map(function(t){ return '<option value="' + t + '"' + (f.type === t ? ' selected' : '') + '>' + TYPES[t] + '</option>'; }).join('')
         + '</select>'
-        + '<label style="font-size:11px;display:flex;gap:4px;align-items:center;color:var(--text2);white-space:nowrap;"><input type="checkbox" '+(f.required?'checked':'')+' onchange="VT.updateField('+idx+',\'required\',this.checked)" style="margin:0;"> Required</label>'
-        + '<button class="btn btn-ghost btn-sm" onclick="VT.removeField('+idx+')" title="Remove field">&times;</button>'
-        + '</div>'
+        + '<label class="vt-req"><input type="checkbox" ' + (f.required ? 'checked' : '') + ' onchange="VT.updateField(' + idx + ',\'required\',this.checked)"> Required</label>'
+        + '<button type="button" class="vt-ic vt-ic-del" onclick="VT.removeField(' + idx + ')" title="Remove field" aria-label="Remove field">&times;</button>'
         + optionsHtml
         + '</div>';
     }).join('');
+  }
+
+  function moveField(idx, dir){
+    var j = idx + dir;
+    if(j < 0 || j >= _editingFields.length) return;
+    var t = _editingFields[idx];
+    _editingFields[idx] = _editingFields[j];
+    _editingFields[j] = t;
+    _renderFieldsEditor();
   }
 
   /* Field keys identify each input on the public form and each value in the DB.
@@ -3991,7 +4116,8 @@ var VT = (function(){
   async function viewRegistrations(campaignId){
     _activeCampaign = _campaigns.find(function(c){ return c.id === campaignId; });
     document.getElementById('vtRegistrationsCard').style.display = 'block';
-    document.getElementById('vtRegTitle').textContent = 'Registrations — ' + (_activeCampaign ? _activeCampaign.name : '');
+    document.getElementById('vtRegTitle').textContent = 'Entries — ' + (_activeCampaign ? _activeCampaign.name : '');
+    var _cnt = document.getElementById('vtRegCount'); if(_cnt) _cnt.textContent = '';
 
     var { data, error } = await getSupabase()
       .from('campaign_registrations')
@@ -4021,31 +4147,56 @@ var VT = (function(){
     empty.style.display = 'none';
 
     /* Build dynamic headers */
-    var regFields  = _activeFields();
-    var regHasCode = (_activeCampaign && _activeCampaign.page_design && _activeCampaign.page_design.form_type) !== 'research';
+    var regFields   = _activeFields();
+    var regHasCode  = (_activeCampaign && _activeCampaign.page_design && _activeCampaign.page_design.form_type) !== 'research';
     var regHasOther = _activeRegs.some(function(r){ return _otherAnswers(r, regFields); });
-    var thS = 'style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);"';
     var headEl = document.getElementById('vtRegHead');
     if(headEl){
       headEl.innerHTML =
-        (regHasCode ? '<th '+thS+'>Code</th>' : '') +
-        regFields.map(function(f){ return '<th '+thS+'>'+esc(f.label)+'</th>'; }).join('') +
-        (regHasOther ? '<th '+thS+'>Other answers</th>' : '') +
-        '<th '+thS+'>Date</th>';
+        (regHasCode ? '<th>Code</th>' : '') +
+        regFields.map(function(f){ return '<th>'+esc(f.label)+'</th>'; }).join('') +
+        (regHasOther ? '<th>Other answers</th>' : '') +
+        '<th>Date</th>';
     }
 
     /* Build dynamic rows */
-    var tdS = 'style="padding:6px 8px;border-bottom:1px solid var(--border);"';
+    var NOWRAP = { tel:1, email:1, number:1, checkbox:1 };
     body.innerHTML = _activeRegs.map(function(r){
       var cells =
-        (regHasCode ? '<td '+tdS+' style="padding:6px 8px;border-bottom:1px solid var(--border);font-family:var(--fm);">'+esc(r.voucher_code||'—')+'</td>' : '') +
+        (regHasCode ? '<td class="vt-code">'+esc(r.voucher_code||'—')+'</td>' : '') +
         regFields.map(function(f){
-          return '<td '+tdS+'>'+esc(_getVal(r,f))+'</td>';
+          return '<td class="'+(NOWRAP[f.type] ? 'vt-nowrap' : 'vt-wrap')+'">'+esc(_getVal(r,f))+'</td>';
         }).join('') +
-        (regHasOther ? '<td '+tdS+'>'+esc(_otherAnswers(r, regFields))+'</td>' : '') +
-        '<td '+tdS+' style="padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;">'+new Date(r.created_at).toLocaleDateString('en-GB')+'</td>';
+        (regHasOther ? '<td class="vt-wrap vt-muted">'+esc(_otherAnswers(r, regFields))+'</td>' : '') +
+        '<td class="vt-nowrap vt-muted">'+new Date(r.created_at).toLocaleDateString('en-GB')+'</td>';
       return '<tr>'+cells+'</tr>';
     }).join('');
+
+    /* Search support + count */
+    Array.prototype.forEach.call(body.querySelectorAll('tr'), function(tr){ tr.dataset.q = tr.textContent.toLowerCase(); });
+    var srch = document.getElementById('vtRegSearch'); if(srch) srch.value = '';
+    _setRegCount(_activeRegs.length, _activeRegs.length);
+    var card = document.getElementById('vtRegistrationsCard');
+    if(card && card.scrollIntoView) card.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  function _setRegCount(shown, total){
+    var el = document.getElementById('vtRegCount');
+    if(!el) return;
+    el.textContent = (shown === total)
+      ? total + (total === 1 ? ' entry' : ' entries')
+      : shown + ' of ' + total + ' entries';
+  }
+
+  function filterRegs(q){
+    q = (q || '').trim().toLowerCase();
+    var rows = document.querySelectorAll('#vtRegBody tr'), shown = 0;
+    Array.prototype.forEach.call(rows, function(tr){
+      var ok = !q || (tr.dataset.q || '').indexOf(q) > -1;
+      tr.style.display = ok ? '' : 'none';
+      if(ok) shown++;
+    });
+    _setRegCount(shown, rows.length);
   }
 
   /* ── Return the active campaign's field definitions (excluding sections) ── */
@@ -4330,6 +4481,8 @@ var VT = (function(){
     closeDesignEditor: closeDesignEditor,
     setFormType: setFormType,
     addField: addField,
+    moveField: moveField,
+    filterRegs: filterRegs,
     addSection: _addSection,
     removeField: removeField,
     updateField: updateField,
