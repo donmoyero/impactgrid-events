@@ -423,6 +423,9 @@ tr:hover td{background:var(--bg2);}
 .vt-table td.vt-nowrap{white-space:nowrap;}
 .vt-table td.vt-wrap{min-width:130px;max-width:260px;}
 .vt-table td.vt-muted{color:var(--text3);}
+.vt-table th.vt-sel,.vt-table td.vt-sel{width:34px;padding-right:0;}
+.vt-table .vt-sel input{width:auto;margin:0;padding:0;box-shadow:none;cursor:pointer;}
+.vt-table tr.is-selected td{background:var(--gold-dim);}
 @media(max-width:820px){
   .vt-sec{grid-template-columns:1fr;gap:14px;padding:20px 0;}
   .vt-grid2,.vt-grid3{grid-template-columns:1fr;}
@@ -1874,6 +1877,7 @@ If you have any questions, just reply to this email.
                     </div>
                     <div class="vt-regs-tools">
                       <input type="search" id="vtRegSearch" placeholder="Search entries" aria-label="Search entries" oninput="VT.filterRegs(this.value)">
+                      <button class="btn btn-quiet btn-sm is-danger" id="vtRegDeleteSel" style="display:none;" onclick="VT.deleteSelected()">Delete selected</button>
                       <button class="btn btn-ghost btn-sm" onclick="VT.exportCSV()">Export CSV</button>
                       <button class="btn btn-ghost btn-sm" id="vtExportPdfBtn" onclick="VT.exportPDF()">Export PDF with insights</button>
                     </div>
@@ -4113,7 +4117,7 @@ var VT = (function(){
     });
   }
 
-  async function viewRegistrations(campaignId){
+  async function viewRegistrations(campaignId, keepScroll){
     _activeCampaign = _campaigns.find(function(c){ return c.id === campaignId; });
     document.getElementById('vtRegistrationsCard').style.display = 'block';
     document.getElementById('vtRegTitle').textContent = 'Entries — ' + (_activeCampaign ? _activeCampaign.name : '');
@@ -4153,22 +4157,25 @@ var VT = (function(){
     var headEl = document.getElementById('vtRegHead');
     if(headEl){
       headEl.innerHTML =
+        '<th class="vt-sel"><input type="checkbox" id="vtRegAll" aria-label="Select all entries" onchange="VT.toggleAllRegs(this.checked)"></th>' +
         (regHasCode ? '<th>Code</th>' : '') +
         regFields.map(function(f){ return '<th>'+esc(f.label)+'</th>'; }).join('') +
         (regHasOther ? '<th>Other answers</th>' : '') +
-        '<th>Date</th>';
+        '<th>Date</th><th></th>';
     }
 
     /* Build dynamic rows */
     var NOWRAP = { tel:1, email:1, number:1, checkbox:1 };
     body.innerHTML = _activeRegs.map(function(r){
       var cells =
+        '<td class="vt-sel"><input type="checkbox" class="vt-rowchk" data-id="'+esc(r.id)+'" aria-label="Select entry" onchange="VT.regSelectionChanged()"></td>' +
         (regHasCode ? '<td class="vt-code">'+esc(r.voucher_code||'—')+'</td>' : '') +
         regFields.map(function(f){
           return '<td class="'+(NOWRAP[f.type] ? 'vt-nowrap' : 'vt-wrap')+'">'+esc(_getVal(r,f))+'</td>';
         }).join('') +
         (regHasOther ? '<td class="vt-wrap vt-muted">'+esc(_otherAnswers(r, regFields))+'</td>' : '') +
-        '<td class="vt-nowrap vt-muted">'+new Date(r.created_at).toLocaleDateString('en-GB')+'</td>';
+        '<td class="vt-nowrap vt-muted">'+new Date(r.created_at).toLocaleDateString('en-GB')+'</td>' +
+        '<td class="vt-nowrap"><button class="btn btn-quiet btn-sm is-danger" onclick="VT.deleteEntry(\''+esc(r.id)+'\')">Delete</button></td>';
       return '<tr>'+cells+'</tr>';
     }).join('');
 
@@ -4177,7 +4184,8 @@ var VT = (function(){
     var srch = document.getElementById('vtRegSearch'); if(srch) srch.value = '';
     _setRegCount(_activeRegs.length, _activeRegs.length);
     var card = document.getElementById('vtRegistrationsCard');
-    if(card && card.scrollIntoView) card.scrollIntoView({ behavior:'smooth', block:'start' });
+    if(!keepScroll && card && card.scrollIntoView) card.scrollIntoView({ behavior:'smooth', block:'start' });
+    regSelectionChanged();
   }
 
   function _setRegCount(shown, total){
@@ -4186,6 +4194,72 @@ var VT = (function(){
     el.textContent = (shown === total)
       ? total + (total === 1 ? ' entry' : ' entries')
       : shown + ' of ' + total + ' entries';
+  }
+
+  /* ── Delete entries ── */
+  function _selectedIds(){
+    return Array.prototype.map.call(document.querySelectorAll('#vtRegBody .vt-rowchk:checked'), function(c){ return c.getAttribute('data-id'); });
+  }
+
+  function regSelectionChanged(){
+    var boxes = document.querySelectorAll('#vtRegBody .vt-rowchk');
+    var n = 0;
+    Array.prototype.forEach.call(boxes, function(c){
+      if(c.checked) n++;
+      var tr = c.closest('tr'); if(tr) tr.classList.toggle('is-selected', c.checked);
+    });
+    var btn = document.getElementById('vtRegDeleteSel');
+    if(btn){ btn.style.display = n ? '' : 'none'; btn.textContent = 'Delete selected (' + n + ')'; }
+    var all = document.getElementById('vtRegAll');
+    if(all){ all.checked = boxes.length > 0 && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; }
+  }
+
+  function toggleAllRegs(on){
+    /* Only rows that are currently visible (respects the search box) */
+    Array.prototype.forEach.call(document.querySelectorAll('#vtRegBody tr'), function(tr){
+      var c = tr.querySelector('.vt-rowchk');
+      if(c) c.checked = on && tr.style.display !== 'none';
+    });
+    regSelectionChanged();
+  }
+
+  async function _deleteRegs(ids){
+    if(!ids.length) return;
+    var res = await getSupabase().from('campaign_registrations').delete().in('id', ids).select('id');
+    if(res.error){
+      console.error('[deleteEntries]', res.error);
+      toast('','Could not delete', res.error.message);
+      return;
+    }
+    var done = (res.data || []).length;
+    if(!done){
+      toast('','Nothing was deleted','The database refused the delete. Check the delete permission on campaign_registrations.');
+      return;
+    }
+    toast('', done === 1 ? 'Entry deleted' : done + ' entries deleted', _activeCampaign ? _activeCampaign.name : '');
+    if(done < ids.length) toast('','Some entries were not deleted', (ids.length - done) + ' could not be removed');
+    if(_activeCampaign) await viewRegistrations(_activeCampaign.id, true);
+  }
+
+  async function deleteEntry(id){
+    var r = _activeRegs.find(function(x){ return String(x.id) === String(id); });
+    var who = r && (r.full_name || r.email || r.voucher_code) ? ' (' + (r.full_name || r.email || r.voucher_code) + ')' : '';
+    var msg = 'Delete this entry' + who + '?';
+    if(r && r.voucher_code) msg += '\n\nTheir voucher code ' + r.voucher_code + ' will stop working.';
+    msg += '\n\nThis cannot be undone.';
+    if(!confirm(msg)) return;
+    await _deleteRegs([id]);
+  }
+
+  async function deleteSelected(){
+    var ids = _selectedIds();
+    if(!ids.length) return;
+    var hasCodes = _activeRegs.some(function(x){ return ids.indexOf(String(x.id)) > -1 && x.voucher_code; });
+    var msg = 'Delete ' + ids.length + (ids.length === 1 ? ' entry?' : ' entries?');
+    if(hasCodes) msg += '\n\nTheir voucher codes will stop working.';
+    msg += '\n\nThis cannot be undone.';
+    if(!confirm(msg)) return;
+    await _deleteRegs(ids);
   }
 
   function filterRegs(q){
@@ -4483,6 +4557,10 @@ var VT = (function(){
     addField: addField,
     moveField: moveField,
     filterRegs: filterRegs,
+    deleteEntry: deleteEntry,
+    deleteSelected: deleteSelected,
+    toggleAllRegs: toggleAllRegs,
+    regSelectionChanged: regSelectionChanged,
     addSection: _addSection,
     removeField: removeField,
     updateField: updateField,
