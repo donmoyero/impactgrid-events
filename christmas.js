@@ -1,517 +1,354 @@
-/* ImpactGrid Events — physically-inspired seasonal snowfall
- *
- * Features:
- * - Layered flakes with varied size, mass, fall speed, rotation and opacity.
- * - Wind drift, gusts, turbulence and gentle lateral sway.
- * - Snow catches on visible horizontal surfaces and accumulates in uneven drifts.
- * - Drifts settle and avalanche sideways instead of growing as rigid flat lines.
- * - Snow also accumulates along the bottom of the document.
- * - Drifts are page-positioned and only measured about once a second (never per frame or on scroll),
- *   so the browser scrolls them natively with the page: no scroll lag.
- * - One shared toggle; respects prefers-reduced-motion.
- *
- * Preview outside the season with ?xmas=1.
+/* ImpactGrid Christmas decoration
+ * - Realistic snowfall that settles and piles up on cards, images, buttons and the footer
+ * - Santa cap on the logo
+ * - ❄ button (bottom-left) switches the snow off
+ * Active 1 Dec - 6 Jan. Preview any time with ?xmas=1 in the URL.
  */
 (function () {
   'use strict';
 
-  var CONFIG = {
-    maxFlakes: 190,
-    maxSurfaces: 36,
-    maxPileCanvases: 60,
-    maxSurfaceElements: 260,
-    binWidth: 4,
-    maxDrift: 15,
-    scanEvery: 1100,
-    showSantaCap: true,
-    seasonOnly: true
-  };
+  // ---- CONFIG -------------------------------------------------------------
+  // Optional real images in the bottom corners (Cloudinary URLs, transparent PNG best).
+  var IMAGES = [
+    // { src: 'https://res.cloudinary.com/YOUR_CLOUD/image/upload/holly-left.png',  side: 'left',  width: 220 },
+    // { src: 'https://res.cloudinary.com/YOUR_CLOUD/image/upload/holly-right.png', side: 'right', width: 220 }
+  ];
+  var SHOW_CAP   = true;     // Santa cap on the logo
+  var SHOW_PILES = true;     // snow settles on cards / images / buttons
+  var MAX_FLAKES = 130;
+  var MAX_PILE   = 15;       // tallest drift, px
+  // -------------------------------------------------------------------------
 
-  var date = new Date();
-  var inSeason = date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() <= 6);
-  var force = /(?:\?|&)xmas=1(?:&|$)/.test(location.search);
-  if (CONFIG.seasonOnly && !inSeason && !force) return;
+  var now = new Date();
+  var m = now.getMonth(), d = now.getDate();
+  var inSeason = (m === 11) || (m === 0 && d <= 6);
+  var force = /[?&]xmas=1/.test(location.search);
+  if (!inSeason && !force) return;
 
-  var reduced = !!(window.matchMedia &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var disabled = false;
-  try { disabled = localStorage.getItem('ig_xmas_off') === '1'; } catch (e) {}
+  var off = false;
+  try { off = localStorage.getItem('ig_xmas_off') === '1'; } catch (e) {}
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ---------- styles ---------- */
   var style = document.createElement('style');
   style.textContent =
     '#ig-xmas-snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9990}' +
-    '#ig-xmas-piles{position:absolute;left:0;top:0;width:100%;height:0;overflow:hidden;pointer-events:none;z-index:500}' +
-    '#ig-xmas-piles canvas{position:absolute;pointer-events:none;display:block}' +
-    '#ig-xmas-toggle{position:fixed;left:14px;bottom:96px;width:38px;height:38px;border-radius:50%;' +
-      'border:1px solid rgba(120,150,190,.5);background:rgba(255,255,255,.92);color:#41658f;' +
-      'font-size:19px;line-height:1;cursor:pointer;z-index:9993;box-shadow:0 2px 9px rgba(0,0,0,.16);padding:0}' +
+    '.ig-xmas-img{position:fixed;bottom:0;pointer-events:none;z-index:9989;height:auto;opacity:.95}' +
+    '.ig-xmas-img.left{left:0}.ig-xmas-img.right{right:0}' +
+    '@media(max-width:768px){.ig-xmas-img{display:none}}' +
+    '#ig-xmas-toggle{position:fixed;left:14px;bottom:14px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(120,150,190,.5);' +
+    'background:rgba(255,255,255,.9);color:#4a6fa5;font-size:18px;line-height:1;cursor:pointer;z-index:9992;box-shadow:0 2px 8px rgba(0,0,0,.15);padding:0}' +
     '#ig-xmas-toggle.is-off{opacity:.55}' +
-    '.ig-xmas-cap{position:fixed;pointer-events:none;z-index:1101;display:none;transform:rotate(-16deg);' +
-      'transform-origin:70% 100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}';
+    '.ig-xmas-cap{position:fixed;pointer-events:none;z-index:1101;display:none;transform:rotate(-16deg);transform-origin:70% 100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}' +
+    '';
   document.head.appendChild(style);
 
-  var root = document.createElement('div');
-  root.id = 'ig-xmas-root';
-  root.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(root);
+  var wrap = document.createElement('div');
+  wrap.id = 'ig-xmas-root';
+  document.body.appendChild(wrap);
 
-  var canvas = document.createElement('canvas');
-  canvas.id = 'ig-xmas-snow';
-  root.appendChild(canvas);
-  var ctx = canvas.getContext('2d', { alpha: true });
+  /* ---------- corner images (optional) ---------- */
+  IMAGES.forEach(function (o) {
+    var img = document.createElement('img');
+    img.className = 'ig-xmas-img ' + (o.side === 'right' ? 'right' : 'left');
+    img.src = o.src;
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    img.style.width = (o.width || 200) + 'px';
+    wrap.appendChild(img);
+  });
 
-  var pileLayer = document.createElement('div');
-  pileLayer.id = 'ig-xmas-piles';
-  pileLayer.setAttribute('aria-hidden', 'true');
-  document.documentElement.appendChild(pileLayer);
-
-  var toggle = document.createElement('button');
-  toggle.id = 'ig-xmas-toggle';
-  toggle.type = 'button';
-  toggle.textContent = '\u2744';
-  toggle.setAttribute('aria-label', 'Toggle Christmas snow');
-  toggle.title = 'Toggle snow';
-  root.appendChild(toggle);
-
-  var cap = null;
-  if (CONFIG.showSantaCap) {
-    cap = document.createElement('div');
-    cap.className = 'ig-xmas-cap';
-    cap.innerHTML =
-      '<svg viewBox="0 0 42 36" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
+  /* ---------- Santa cap on the logo ---------- */
+  var capEl = null;
+  if (SHOW_CAP) {
+    capEl = document.createElement('div');
+    capEl.className = 'ig-xmas-cap';
+    capEl.setAttribute('aria-hidden', 'true');
+    capEl.innerHTML = '<svg viewBox="0 0 42 36" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
       '<path d="M4 26 Q5 8 23 5 Q36 3 39 21 Q29 12 25 27 Z" fill="#d32f2f"/>' +
       '<path d="M4 26 Q10 12 23 5 Q14 12 12 27Z" fill="#b71c1c" opacity=".55"/>' +
       '<rect x="1" y="24" width="27" height="9" rx="4.5" fill="#fff"/>' +
       '<circle cx="38" cy="21" r="4.8" fill="#fff"/></svg>';
-    root.appendChild(cap);
+    wrap.appendChild(capEl);
+  }
+  function positionCap() {
+    if (!capEl) return;
+    var t = document.querySelector('#navLogo .logo-img') || document.querySelector('.mob-topbar-logo img') || document.querySelector('#navLogo');
+    if (!t) { capEl.style.display = 'none'; return; }
+    var r = t.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > window.innerHeight) { capEl.style.display = 'none'; return; }
+    var w = Math.max(22, r.width * 0.8), h = w * 36 / 42;
+    capEl.style.width = w + 'px';
+    capEl.style.height = h + 'px';
+    capEl.style.left = (r.left - w * 0.12) + 'px';
+    capEl.style.top = (r.top - h * 0.68) + 'px';
+    capEl.style.display = 'block';
+  }
+  setInterval(positionCap, 800);
+  window.addEventListener('resize', positionCap);
+  positionCap();
+
+  /* ---------- snow ---------- */
+  var canvas = document.createElement('canvas');
+  canvas.id = 'ig-xmas-snow';
+  canvas.setAttribute('aria-hidden', 'true');
+  wrap.appendChild(canvas);
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, flakes = [], running = false, raf = null, lastT = 0, tClock = 0;
+
+  var sprite = (function () {
+    var c = document.createElement('canvas'); c.width = c.height = 32;
+    var g = c.getContext('2d');
+    var r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    r.addColorStop(0, 'rgba(255,255,255,1)');
+    r.addColorStop(.5, 'rgba(255,255,255,.95)');
+    r.addColorStop(.68, 'rgba(255,255,255,.7)');
+    r.addColorStop(.8, 'rgba(140,165,205,.35)');
+    r.addColorStop(1, 'rgba(140,165,205,0)');
+    g.fillStyle = r; g.beginPath(); g.arc(16, 16, 16, 0, Math.PI * 2); g.fill();
+    return c;
+  })();
+
+  /* Surfaces snow can settle on.
+     Drifts are small canvases placed in PAGE coordinates, so the browser scrolls them
+     natively with the content (no per-frame repositioning = no scroll lag). */
+  var BIN = 5, PILE_H = MAX_PILE + 8, MAX_PILES = 60;
+  var SEL = 'img,button,.btn,h1,h2,h3,footer,section,[class*="card"],[class*="tile"],[class*="btn"],[class*="box"],[class*="panel"],' +
+    '[class*="h-step"],[class*="h-stat"],[class*="h-svc"],[class*="h-quote"],[class*="h-trust"],[class*="h-work"],[class*="h-event"],[class*="h-title"],[class*="h-newsletter"]';
+  var cand = [], lastScan = 0;
+  var pileObjs = (typeof Map !== 'undefined') ? new Map() : null;
+  var pileCount = 0, layer = null;
+
+  function ensureLayer() {
+    if (layer) return layer;
+    layer = document.createElement('div');
+    layer.id = 'ig-xmas-piles';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:60;';
+    document.documentElement.appendChild(layer);
+    return layer;
   }
 
-  var width = 0, height = 0, dpr = 1;
-  var flakes = [], surfaces = [], pileMap = new Map();
-  var raf = 0, running = false, previousTime = 0, elapsed = 0, lastScan = 0;
-  var wind = 0, windTarget = 0, gustClock = 0;
-
-  function rand(min, max) { return min + Math.random() * (max - min); }
-  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
-
-  function makeFlake(initial) {
-    var depth = Math.pow(Math.random(), 0.72);
-    return {
-      x: rand(-10, width + 10),
-      y: initial ? rand(-height, height) : rand(-55, -8),
-      depth: depth,
-      radius: 0.55 + depth * 2.35,
-      mass: 0.35 + depth * 1.4,
-      vy: 0.35 + depth * 1.65,
-      vx: rand(-0.18, 0.18),
-      sway: rand(0.18, 0.8) * (Math.random() < 0.5 ? -1 : 1),
-      phase: rand(0, Math.PI * 2),
-      rotation: rand(0, Math.PI * 2),
-      spin: rand(-0.018, 0.018),
-      opacity: 0.35 + depth * 0.6,
-      crystal: Math.random() < 0.18,
-      wobble: rand(0.7, 1.5)
-    };
-  }
-
-  function resize() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    canvas.style.width = width + 'px';
-    canvas.style.height = height + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var count = Math.min(CONFIG.maxFlakes, Math.max(45, Math.round(width / 8)));
-    while (flakes.length < count) flakes.push(makeFlake(true));
-    if (flakes.length > count) flakes.length = count;
-    scanSurfaces();
+  function scan() {
+    lastScan = Date.now();
+    var list = document.querySelectorAll(SEL), out = [];
+    for (var i = 0; i < list.length && out.length < 250; i++) {
+      var el = list[i];
+      if (el.closest('#ig-xmas-root,#ig-xmas-piles,#mainNav,#ig-mob-topbar,[role="dialog"],[class*="modal"]')) continue;
+      var cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0 || cs.position === 'fixed') continue;
+      out.push(el);
+    }
+    cand = out;
     repositionPiles();
   }
 
-  function updateCap() {
-    if (!cap) return;
-    var logo = document.querySelector('#navLogo .logo-img') ||
-      document.querySelector('.mob-topbar-logo img') ||
-      document.querySelector('#navLogo');
-    if (!logo) { cap.style.display = 'none'; return; }
-    var r = logo.getBoundingClientRect();
-    if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > height) {
-      cap.style.display = 'none'; return;
-    }
-    var w = Math.max(22, r.width * 0.8), h = w * 36 / 42;
-    cap.style.width = w + 'px';
-    cap.style.height = h + 'px';
-    cap.style.left = (r.left - w * 0.12) + 'px';
-    cap.style.top = (r.top - h * 0.68) + 'px';
-    cap.style.display = 'block';
+  function destroyPile(el) {
+    var p = pileObjs.get(el);
+    if (p && p.canvas) { if (p.canvas.parentNode) p.canvas.parentNode.removeChild(p.canvas); pileCount--; }
+    pileObjs.delete(el);
   }
 
-  var SELECTOR =
-    'img,button,.btn,[role="button"],h1,h2,h3,footer,section,article,' +
-    '[class*="card"],[class*="tile"],[class*="panel"],[class*="box"],' +
-    '[class*="step"],[class*="stat"],[class*="service"],[class*="event"],' +
-    '[class*="feature"],[class*="testimonial"],[class*="newsletter"]';
-
-  function getPile(el, w, kind) {
-    var p = pileMap.get(el);
-    var bins = Math.max(1, Math.ceil(w / CONFIG.binWidth));
-    if (p && Math.abs(p.width - w) > 8) {
-      if (p.canvas && p.canvas.parentNode) p.canvas.parentNode.removeChild(p.canvas);
-      pileMap.delete(el);
-      p = null;
-    }
+  function getPile(el, w) {
+    var n = Math.min(220, Math.ceil(w / BIN));
+    var p = pileObjs.get(el);
+    if (p && Math.abs(p.w - w) > 6) { destroyPile(el); p = null; }
     if (!p) {
-      p = {
-        el: el, width: w, bins: new Float32Array(bins), count: bins,
-        canvas: null, g: null, dirty: false, dpr: dpr, kind: kind || 'element',
-        seed: Math.random() * 100
-      };
-      pileMap.set(el, p);
+      p = { el: el, n: n, w: w, bins: new Float32Array(n), canvas: null, ctx: null, dirty: false, dpr: 1, seed: el.offsetWidth % 11 };
+      pileObjs.set(el, p);
     }
     return p;
   }
 
-  // Drifts live in page coordinates, so they only make sense on elements that scroll with the
-  // page. Skip anything inside a fixed/sticky bar or an inner scroll container.
-  function movesWithPage(el, cache) {
-    var chain = [], n = el, verdict = true;
-    while (n && n !== document.body && n !== document.documentElement) {
-      if (cache.has(n)) { verdict = cache.get(n); break; }
-      var cs = getComputedStyle(n);
-      if (cs.position === 'fixed' || cs.position === 'sticky' ||
-          /(auto|scroll)/.test(cs.overflowY) || /(auto|scroll)/.test(cs.overflowX)) { verdict = false; chain.push(n); break; }
-      chain.push(n);
-      n = n.parentElement;
-    }
-    for (var i = 0; i < chain.length; i++) cache.set(chain[i], verdict);
-    return verdict;
-  }
-
-  function scanSurfaces() {
-    lastScan = Date.now();
-    var found = [], list = document.querySelectorAll(SELECTOR), cache = new Map();
-    for (var i = 0; i < list.length && found.length < CONFIG.maxSurfaceElements; i++) {
-      var el = list[i];
-      if (el.closest('#ig-xmas-root,#ig-xmas-piles,#mainNav,#ig-mob-topbar,[role="dialog"],[class*="modal"]')) continue;
-      var cs = getComputedStyle(el);
-      if (cs.display === 'none' || cs.visibility === 'hidden' ||
-          parseFloat(cs.opacity) === 0 || cs.position === 'fixed') continue;
-      if (!movesWithPage(el, cache)) continue;
-      var r = el.getBoundingClientRect();
-      if (r.width < 70 || r.width > width * 1.25 || r.height < 18 ||
-          r.bottom < 0 || r.top > height || r.right < 0 || r.left > width) continue;
-      // Keep broad, mostly horizontal tops; avoid treating every nested text element as a ledge.
-      if (el.children.length > 5 && !/card|tile|panel|box|section|article/i.test(el.className || '')) continue;
-      found.push({ el: el, pile: getPile(el, r.width), top: r.top, left: r.left, right: r.right });
-    }
-    // Prefer the uppermost candidate where nested elements overlap.
-    found.sort(function (a, b) { return a.top - b.top; });
-    surfaces = found.slice(0, CONFIG.maxSurfaces);
-    repositionPiles();
-  }
-
-  function createPileCanvas(p) {
-    if (p.canvas) return;
-    if (pileLayer.childNodes.length >= CONFIG.maxPileCanvases) return;
-    var c = document.createElement('canvas');
-    var h = CONFIG.maxDrift + 10;
-    p.dpr = dpr;
-    c.width = Math.ceil(p.width * dpr);
-    c.height = Math.ceil(h * dpr);
-    c.style.width = p.width + 'px';
-    c.style.height = h + 'px';
-    pileLayer.appendChild(c);
-    p.canvas = c;
-    p.g = c.getContext('2d');
-    p.dirty = true;
-    positionPile(p);
-  }
-
-  // Height of the page content itself. Measured from <body>, not from the document, so the
-  // snow layer can never make the page taller (the layer is clipped to this height too).
-  function pageBottom() {
-    var r = document.body.getBoundingClientRect();
-    return Math.max(0, Math.round(r.bottom + (window.pageYOffset || 0)));
-  }
-
-  function setPos(c, left, top) {
-    left = Math.round(left); top = Math.round(top);
-    if (c._l !== left) { c.style.left = left + 'px'; c._l = left; }
-    if (c._t !== top) { c.style.top = top + 'px'; c._t = top; }
-  }
-
-  function positionPile(p) {
+  function placePile(p) {
     if (!p.canvas) return;
-    if (p.kind === 'ground') {
-      setPos(p.canvas, 0, pageBottom() - (CONFIG.maxDrift + 10));
-      return;
-    }
-    if (!document.documentElement.contains(p.el)) return;
+    if (!document.documentElement.contains(p.el)) { destroyPile(p.el); return; }
     var r = p.el.getBoundingClientRect();
-    setPos(p.canvas, r.left + (window.pageXOffset || 0),
-      r.top + (window.pageYOffset || 0) - CONFIG.maxDrift - 8);
+    if (r.width < 8 || r.height < 8) { p.canvas.style.display = 'none'; return; }
+    p.canvas.style.display = '';
+    p.canvas.style.left = (r.left + (window.pageXOffset || 0)) + 'px';
+    p.canvas.style.top = (r.top + (window.pageYOffset || 0) - (PILE_H - 3)) + 'px';
   }
-
   function repositionPiles() {
-    pileLayer.style.height = pageBottom() + 'px';
-    pileMap.forEach(function (p) {
-      if (p.kind !== 'ground' && !document.documentElement.contains(p.el)) {
-        if (p.canvas && p.canvas.parentNode) p.canvas.parentNode.removeChild(p.canvas);
-        pileMap.delete(p.el);
-        return;
-      }
-      positionPile(p);
-    });
+    if (!pileObjs) return;
+    var arr = [];
+    pileObjs.forEach(function (p) { arr.push(p); });
+    for (var i = 0; i < arr.length; i++) placePile(arr[i]);
   }
 
-  function addSnow(p, index, amount) {
-    var spread = Math.max(1, Math.round(1 + amount * 0.8));
-    for (var k = -spread; k <= spread; k++) {
-      var j = index + k;
-      if (j < 0 || j >= p.count) continue;
-      var distance = Math.abs(k) / (spread + 0.5);
-      var weight = Math.exp(-distance * distance * 2.2);
-      p.bins[j] = Math.min(CONFIG.maxDrift, p.bins[j] + amount * weight);
-    }
-    // Repeated micro-avalanches make steep heaps relax and spread to their neighbours.
-    for (var pass = 0; pass < 2; pass++) {
-      for (var n = Math.max(0, index - 3); n <= Math.min(p.count - 1, index + 3); n++) {
-        var left = n > 0 ? n - 1 : n;
-        var right = n < p.count - 1 ? n + 1 : n;
-        if (p.bins[n] - p.bins[left] > 1.15) {
-          var spillL = (p.bins[n] - p.bins[left] - 1.15) * 0.18;
-          p.bins[n] -= spillL; p.bins[left] += spillL;
-        }
-        if (p.bins[n] - p.bins[right] > 1.15) {
-          var spillR = (p.bins[n] - p.bins[right] - 1.15) * 0.18;
-          p.bins[n] -= spillR; p.bins[right] += spillR;
-        }
-      }
-    }
-    p.dirty = true;
+  function ensureCanvas(p) {
+    if (p.canvas) return true;
+    if (pileCount >= MAX_PILES) return false;
+    ensureLayer();
+    var c = document.createElement('canvas');
+    p.dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(p.w * p.dpr);
+    c.height = Math.round(PILE_H * p.dpr);
+    c.style.cssText = 'position:absolute;pointer-events:none;width:' + p.w + 'px;height:' + PILE_H + 'px;';
+    layer.appendChild(c);
+    p.canvas = c; p.ctx = c.getContext('2d'); pileCount++;
+    placePile(p);
+    return true;
   }
 
-  function drawPile(p) {
-    if (!p.canvas) createPileCanvas(p);
-    if (!p.canvas) { p.dirty = false; return; }
-    var g = p.g, w = p.width, h = CONFIG.maxDrift + 10;
-    var bw = w / p.count, base = h - 2;
-    g.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
-    g.clearRect(0, 0, w, h);
-
-    // Soft blue-grey contact shadow beneath the snow lip.
-    g.beginPath();
-    g.moveTo(0, base);
-    for (var i = 0; i < p.count; i++) {
-      var x = (i + 0.5) * bw;
-      var rough = Math.sin(i * 0.63 + p.seed) * 0.45 + Math.sin(i * 1.71 + p.seed) * 0.22;
-      var y = base - Math.max(0, p.bins[i] + rough);
-      if (i === 0) g.lineTo(x, y);
-      else g.lineTo(x, y);
+  function paintPile(p) {
+    var c = p.ctx; if (!c) return;
+    var w = p.w, h = PILE_H, bw = w / p.n, y0 = h - 3, i;
+    c.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.beginPath();
+    c.moveTo(0, y0 + 2);
+    c.lineTo(0, y0);
+    var px = 0, py = y0;
+    for (i = 0; i < p.n; i++) {
+      var x = (i + 0.5) * bw, y = y0 - p.bins[i] * (0.82 + 0.3 * Math.sin(i * 0.9 + p.seed));
+      c.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+      px = x; py = y;
     }
-    g.lineTo(w, base);
-    g.closePath();
-    g.fillStyle = 'rgba(115,145,184,0.24)';
-    g.shadowColor = 'rgba(89,116,154,0.28)';
-    g.shadowBlur = 4;
-    g.fill();
-    g.shadowBlur = 0;
-
-    // Main snow body with a softly rounded, irregular upper contour.
-    g.beginPath();
-    g.moveTo(0, base);
-    for (var j = 0; j < p.count; j++) {
-      var xx = (j + 0.5) * bw;
-      var noise = Math.sin(j * 0.57 + p.seed) * 0.35 + Math.sin(j * 1.33 + p.seed * 2) * 0.2;
-      var yy = base - Math.max(0, p.bins[j] + noise);
-      g.lineTo(xx, yy);
-    }
-    g.lineTo(w, base);
-    g.closePath();
-    var grad = g.createLinearGradient(0, base - CONFIG.maxDrift, 0, base);
-    grad.addColorStop(0, 'rgba(255,255,255,0.98)');
-    grad.addColorStop(0.55, 'rgba(247,250,255,0.97)');
-    grad.addColorStop(1, 'rgba(226,235,248,0.98)');
-    g.fillStyle = grad;
-    g.fill();
-
-    // Tiny crystalline highlights along the surface.
-    g.fillStyle = 'rgba(255,255,255,0.8)';
-    for (var q = 0; q < p.count; q += 5) {
-      if (p.bins[q] > 2 && Math.random() > 0.45) {
-        var qx = (q + 0.5) * bw;
-        var qy = base - p.bins[q] - 1;
-        g.fillRect(qx, qy, 1.2, 1.2);
-      }
-    }
+    c.lineTo(w, y0);
+    c.lineTo(w, y0 + 2);
+    c.closePath();
+    c.fillStyle = 'rgba(255,255,255,0.97)';
+    c.shadowColor = 'rgba(110,140,185,0.6)';
+    c.shadowBlur = 3;
+    c.fill();
+    c.strokeStyle = 'rgba(165,190,228,0.55)';
+    c.lineWidth = 1;
+    c.stroke();
     p.dirty = false;
   }
 
-  function currentSurfaces() {
-    var out = [];
-    for (var i = 0; i < surfaces.length; i++) {
-      var s = surfaces[i];
-      if (!document.documentElement.contains(s.el)) continue;
-      var r = s.el.getBoundingClientRect();
-      if (r.width < 70 || r.bottom < 0 || r.top > height || r.right < 0 || r.left > width) continue;
-      s.top = r.top; s.left = r.left; s.right = r.right;
-      out.push(s);
+  /* only the elements currently on screen are tested for landing (viewport coords, read-only) */
+  function frameLedges() {
+    var out = [], seen = {};
+    for (var i = 0; i < cand.length && out.length < 28; i++) {
+      var el = cand[i], r = el.getBoundingClientRect();
+      if (r.width < 90 || r.width > 1100 || r.height < 36) continue;
+      if (r.top < 86 || r.top > H - 14 || r.right < 0 || r.left > W) continue;
+      var key = Math.round(r.top / 10) + '_' + Math.round(r.left / 60);
+      if (seen[key]) continue;
+      seen[key] = 1;
+      var p = getPile(el, r.width);
+      out.push({ top: r.top, left: r.left, right: r.right, bins: p.bins, n: p.n, bw: r.width / p.n, p: p });
     }
     return out;
   }
 
-  function drawFlake(f) {
-    var r = f.radius;
-    ctx.save();
-    ctx.translate(f.x, f.y);
-    ctx.rotate(f.rotation);
-    ctx.globalAlpha = f.opacity;
-    if (f.crystal && f.depth > 0.55) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-      ctx.lineWidth = Math.max(0.45, r * 0.22);
-      ctx.lineCap = 'round';
-      for (var a = 0; a < 3; a++) {
-        ctx.rotate(Math.PI / 3);
-        ctx.beginPath();
-        ctx.moveTo(-r * 1.8, 0); ctx.lineTo(r * 1.8, 0);
-        ctx.moveTo(-r * 0.8, 0); ctx.lineTo(-r * 1.25, -r * 0.55);
-        ctx.moveTo(-r * 0.8, 0); ctx.lineTo(-r * 1.25, r * 0.55);
-        ctx.moveTo(r * 0.8, 0); ctx.lineTo(r * 1.25, -r * 0.55);
-        ctx.moveTo(r * 0.8, 0); ctx.lineTo(r * 1.25, r * 0.55);
-        ctx.stroke();
-      }
-    } else {
-      var glow = ctx.createRadialGradient(-r * 0.25, -r * 0.3, 0, 0, 0, r * 1.8);
-      glow.addColorStop(0, 'rgba(255,255,255,1)');
-      glow.addColorStop(0.55, 'rgba(255,255,255,0.9)');
-      glow.addColorStop(1, 'rgba(215,229,250,0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.8, 0, Math.PI * 2);
-      ctx.fill();
+  function addSnow(L, b) {
+    if (!ensureCanvas(L.p)) return;
+    var wts = [0.12, 0.4, 1, 0.4, 0.12];
+    for (var k = -2; k <= 2; k++) {
+      var i = b + k;
+      if (i < 0 || i >= L.n) continue;
+      var edge = Math.min(1, (Math.min(i, L.n - 1 - i) + 1) / 6);
+      L.bins[i] = Math.min(MAX_PILE * edge, L.bins[i] + 1.4 * wts[k + 2]);
     }
-    ctx.restore();
+    /* slump: steep spikes spill sideways so drifts look natural */
+    for (var j = Math.max(0, b - 2); j <= Math.min(L.n - 1, b + 2); j++) {
+      [-1, 1].forEach(function (s) {
+        var nb = j + s;
+        if (nb < 0 || nb >= L.n) return;
+        if (L.bins[j] - L.bins[nb] > 2.2) { L.bins[j] -= 0.3; L.bins[nb] += 0.3; }
+      });
+    }
+    L.p.dirty = true;
   }
 
-  function animate(now) {
+  function make(anywhere) {
+    var z = 0.15 + Math.random() * 0.85;
+    return {
+      x: Math.random() * W,
+      y: anywhere ? Math.random() * H : -10 - Math.random() * 40,
+      z: z, r: 1.2 + z * 2.6,
+      vy: 0.35 + z * 1.25,
+      ph: Math.random() * Math.PI * 2,
+      sw: 0.25 + Math.random() * 0.5,
+      a: 0.5 + z * 0.45
+    };
+  }
+  function resize() {
+    var dpr = window.devicePixelRatio || 1;
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = Math.min(MAX_FLAKES, Math.round(W / 11));
+    flakes = [];
+    for (var i = 0; i < n; i++) flakes.push(make(true));
+    scan();
+  }
+
+  function frame(ts) {
     if (!running) return;
-    var dt = previousTime ? clamp((now - previousTime) / 16.67, 0.35, 2.5) : 1;
-    previousTime = now;
-    elapsed += dt;
-    if (Date.now() - lastScan > CONFIG.scanEvery) scanSurfaces();
+    var dt = lastT ? Math.min(3, (ts - lastT) / 16.67) : 1;
+    lastT = ts; tClock += dt;
+    if (Date.now() - lastScan > 1000) scan();
 
-    gustClock += dt;
-    if (gustClock > rand(150, 280)) {
-      windTarget = rand(-0.95, 0.95);
-      gustClock = 0;
-    }
-    wind += (windTarget - wind) * 0.0035 * dt;
-    var breeze = Math.sin(elapsed * 0.003) * 0.18 + Math.sin(elapsed * 0.0011) * 0.12;
-    var ledges = currentSurfaces();
+    var wind = Math.sin(tClock * 0.004) * 0.35 + Math.sin(tClock * 0.0011) * 0.25;
+    var ledges = SHOW_PILES && pileObjs ? frameLedges() : [];
 
-    ctx.clearRect(0, 0, width, height);
+    ctx.clearRect(0, 0, W, H);
+
+    /* flakes */
     for (var i = 0; i < flakes.length; i++) {
-      var f = flakes[i], oldY = f.y, oldX = f.x;
-      f.phase += (0.012 + f.depth * 0.012) * dt;
-      var air = wind + breeze + Math.sin(f.phase * f.wobble) * 0.22;
-      f.vx += (air * 0.018 - f.vx * 0.012) * dt;
-      f.x += (f.vx + Math.sin(f.phase) * f.sway * 0.18) * dt;
-      f.y += f.vy * (0.72 + f.mass * 0.22) * dt;
-      f.rotation += f.spin * dt;
+      var f = flakes[i], py = f.y, respawn = false;
+      f.ph += 0.015 * dt;
+      f.y += f.vy * dt;
+      f.x += (Math.sin(f.ph) * f.sw + wind * f.z) * dt;
 
-      var landed = false;
       for (var j = 0; j < ledges.length; j++) {
         var L = ledges[j];
-        if (f.x < L.left || f.x > L.right) continue;
-        var bin = clamp(Math.floor((f.x - L.left) / (L.pile.width / L.pile.count)), 0, L.pile.count - 1);
-        var surfaceY = L.top - L.pile.bins[bin];
-        if (oldY <= surfaceY && f.y >= surfaceY && f.y - oldY < 14) {
-          // A small proportion of light flakes are carried onward by turbulence.
-          if (f.depth > 0.16 && Math.random() < 0.88) {
-            var amount = 0.22 + f.depth * 0.62;
-            addSnow(L.pile, bin, amount);
-          }
-          landed = true;
+        if (f.x < L.left + 2 || f.x > L.right - 2) continue;
+        var b = Math.min(L.n - 1, Math.floor((f.x - L.left) / L.bw));
+        var hy = L.top - L.bins[b];
+        if (py <= hy && f.y >= hy) {
+          if (f.z > 0.3 && Math.random() < 0.85) addSnow(L, b);
+          respawn = true;
           break;
         }
       }
-
-      if (!landed && f.y > height + 8) {
-        // The document floor is a real accumulation surface, not an endless respawn edge.
-        var groundHeight = pageBottom();
-        var pageY = f.y + window.pageYOffset;
-        if (pageY >= groundHeight - 3) {
-          var ground = getPile(document.body, width, 'ground');
-          if (ground.count !== Math.ceil(width / CONFIG.binWidth)) {
-            ground.count = Math.ceil(width / CONFIG.binWidth);
-            ground.bins = new Float32Array(ground.count);
-          }
-          var groundBin = clamp(Math.floor(f.x / (width / ground.count)), 0, ground.count - 1);
-          addSnow(ground, groundBin, 0.18 + f.depth * 0.45);
-        }
-        landed = true;
+      if (respawn || f.y > H + 10 || f.x < -20 || f.x > W + 20) {
+        flakes[i] = make(false);
+        if (!respawn && f.x < -20) flakes[i].x = W + 10 * Math.random();
+        continue;
       }
-
-      if (landed || f.y > height + 30 || f.x < -35 || f.x > width + 35) {
-        flakes[i] = makeFlake(false);
-      } else {
-        drawFlake(f);
-      }
+      var s = f.r * 3.2;
+      ctx.globalAlpha = f.a;
+      ctx.drawImage(sprite, f.x - s / 2, f.y - s / 2, s, s);
     }
-
-    pileMap.forEach(function (p) {
-      if (p.dirty) drawPile(p);
-    });
-    raf = requestAnimationFrame(animate);
+    ctx.globalAlpha = 1;
+    for (var d2 = 0; d2 < ledges.length; d2++) { if (ledges[d2].p.dirty) paintPile(ledges[d2].p); }
+    raf = requestAnimationFrame(frame);
   }
+  function start() { if (!running && !reduceMotion) { running = true; lastT = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { running = false; if (raf) cancelAnimationFrame(raf); ctx.clearRect(0, 0, W, H); }
 
-  function start() {
-    if (running || reduced || disabled) return;
-    running = true;
-    previousTime = 0;
-    raf = requestAnimationFrame(animate);
+  /* ---------- toggle ---------- */
+  var btn = document.createElement('button');
+  btn.id = 'ig-xmas-toggle';
+  btn.type = 'button';
+  btn.textContent = '\u2744';
+  btn.setAttribute('aria-label', 'Toggle Christmas snow');
+  btn.title = 'Toggle snow';
+  wrap.appendChild(btn);
+
+  function setOff(v) {
+    off = v;
+    btn.classList.toggle('is-off', off);
+    var imgs = wrap.querySelectorAll('.ig-xmas-img');
+    for (var i = 0; i < imgs.length; i++) imgs[i].style.display = off ? 'none' : '';
+    canvas.style.display = off ? 'none' : '';
+    if (layer) layer.style.display = off ? 'none' : '';
+    if (off) stop(); else start();
+    try { localStorage.setItem('ig_xmas_off', off ? '1' : '0'); } catch (e) {}
   }
+  btn.addEventListener('click', function () { setOff(!off); });
 
-  function stop() {
-    running = false;
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    ctx.clearRect(0, 0, width, height);
-  }
-
-  function setDisabled(value) {
-    disabled = value;
-    toggle.classList.toggle('is-off', disabled);
-    canvas.style.display = disabled ? 'none' : '';
-    pileLayer.style.display = disabled ? 'none' : '';
-    if (cap) cap.style.display = disabled ? 'none' : '';
-    if (disabled) stop(); else start();
-    try { localStorage.setItem('ig_xmas_off', disabled ? '1' : '0'); } catch (e) {}
-  }
-
-  toggle.addEventListener('click', function () { setDisabled(!disabled); });
-  window.addEventListener('resize', resize, { passive: true });
-  var scrollTimer = 0;
-  window.addEventListener('scroll', function () {
-    updateCap();
-    clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(scanSurfaces, 160);
-  }, { passive: true });
-  window.addEventListener('load', function () {
-    scanSurfaces();
-    repositionPiles();
-    updateCap();
-  });
+  window.addEventListener('resize', function () { if (!off) resize(); });
+  window.addEventListener('load', function () { if (!off) scan(); });
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) stop();
-    else if (!disabled) start();
+    if (document.hidden) stop(); else if (!off) start();
   });
 
   resize();
-  updateCap();
-  setDisabled(disabled);
-  // Reposition the logo decoration without polling continuously.
-  window.setInterval(updateCap, 900);
+  setOff(off);
 })();
