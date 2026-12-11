@@ -59,13 +59,23 @@ var selectedEventId = null;
 /* ── helpers ── */
 function esc(s){ var d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
 
+/* Gallery expiry defaults to EVENT DATE + 30 days (not today + 30). Blank until an event date is picked. */
+var _evExpiryTouched = false;
 function setDefaultExpiry(){
   var el = document.getElementById('ev-expiry');
   if(!el) return;
-  var d = new Date();
-  d.setDate(d.getDate() + 30);
+  var dEl = document.getElementById('ev-date');
+  var v   = dEl ? dEl.value : '';
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ el.value = ''; return; }
+  var d = new Date(v + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 30);
   el.value = d.toISOString().split('T')[0];
 }
+document.addEventListener('input', function(e){
+  var id = e.target && e.target.id;
+  if(id === 'ev-expiry') _evExpiryTouched = true;
+  else if(id === 'ev-date' && !_evExpiryTouched) setDefaultExpiry();
+});
 
 function generateCode(){
   var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -337,6 +347,7 @@ async function igCreateEvent(){
     var body = document.getElementById('ev-email-body');
     if(subj) subj.value = 'Your event is ready — {{event_name}}';
     if(body) body.value = 'Hi {{owner_name}},\n\nYour event gallery is ready! Here are your access details:\n\n Event: {{event_name}}\n Access Code: {{event_code}}\n Gallery Link: {{event_url}}\n\nShare the link and code with your guests so they can find their photos.\n\nIf you have any questions, just reply to this email.\n\n— ImpactGrid Events Team';
+    _evExpiryTouched = false;
     setDefaultExpiry();
     evWatermark = true; evRequireCode = true;
     var wt = document.getElementById('ev-watermark-toggle'); if(wt) wt.classList.add('on');
