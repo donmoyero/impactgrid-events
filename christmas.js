@@ -1,6 +1,5 @@
 /* ImpactGrid Christmas decoration
  * - Realistic snowfall that settles and piles up on cards, images, buttons and the footer
- * - Nativity scene (glowing, bright-and-dark) with hanging stockings at the bottom of the page
  * - Santa cap on the logo
  * - ❄ button (bottom-left) switches the snow off
  * Active 1 Dec - 6 Jan. Preview any time with ?xmas=1 in the URL.
@@ -14,11 +13,10 @@
     // { src: 'https://res.cloudinary.com/YOUR_CLOUD/image/upload/holly-left.png',  side: 'left',  width: 220 },
     // { src: 'https://res.cloudinary.com/YOUR_CLOUD/image/upload/holly-right.png', side: 'right', width: 220 }
   ];
-  var SHOW_SCENE = true;     // nativity scene + stockings at the bottom of the page
   var SHOW_CAP   = true;     // Santa cap on the logo
   var SHOW_PILES = true;     // snow settles on cards / images / buttons
   var MAX_FLAKES = 130;
-  var MAX_PILE   = 11;       // tallest drift, px
+  var MAX_PILE   = 15;       // tallest drift, px
   // -------------------------------------------------------------------------
 
   var now = new Date();
@@ -42,22 +40,7 @@
     'background:rgba(255,255,255,.9);color:#4a6fa5;font-size:18px;line-height:1;cursor:pointer;z-index:9992;box-shadow:0 2px 8px rgba(0,0,0,.15);padding:0}' +
     '#ig-xmas-toggle.is-off{opacity:.55}' +
     '.ig-xmas-cap{position:fixed;pointer-events:none;z-index:1101;display:none;transform:rotate(-16deg);transform-origin:70% 100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}' +
-    '#ig-xmas-scene{position:relative;width:100%;height:clamp(200px,33vw,400px);overflow:hidden;background:#070d22;line-height:0;clear:both}' +
-    '#ig-xmas-scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}' +
-    '#ig-xmas-scene .ig-cap-text{position:absolute;left:0;right:0;bottom:12px;text-align:center;line-height:1.2;pointer-events:none;' +
-    'font:600 clamp(11px,1.3vw,14px) "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.2em;text-transform:uppercase;' +
-    'color:rgba(255,240,205,.92);text-shadow:0 1px 8px rgba(0,0,0,.65)}' +
-    '@keyframes ig-glow{0%{opacity:.3;transform:scale(.88)}100%{opacity:1;transform:scale(1.1)}}' +
-    '@keyframes ig-baby{0%{opacity:.35;transform:scale(.85)}100%{opacity:1;transform:scale(1.12)}}' +
-    '@keyframes ig-rays{to{transform:rotate(360deg)}}' +
-    '@keyframes ig-sway{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}' +
-    '@keyframes ig-star{from{opacity:.7}to{opacity:1}}' +
-    '.ig-glow{transform-box:fill-box;transform-origin:center;animation:ig-glow 6s ease-in-out infinite alternate}' +
-    '.ig-babyglow{transform-box:fill-box;transform-origin:center;animation:ig-baby 6s ease-in-out infinite alternate}' +
-    '.ig-rays{transform-box:view-box;transform-origin:450px 165px;animation:ig-rays 160s linear infinite}' +
-    '.ig-sock{transform-box:fill-box;transform-origin:50% 0;animation:ig-sway 4.5s ease-in-out infinite alternate}' +
-    '.ig-star{animation:ig-star 6s ease-in-out infinite alternate}' +
-    '@media(prefers-reduced-motion:reduce){.ig-glow,.ig-babyglow,.ig-rays,.ig-sock,.ig-star{animation:none}.ig-glow,.ig-babyglow{opacity:.85}}';
+    '';
   document.head.appendChild(style);
 
   var wrap = document.createElement('div');
@@ -74,76 +57,6 @@
     img.style.width = (o.width || 200) + 'px';
     wrap.appendChild(img);
   });
-
-  /* ---------- nativity scene + stockings ---------- */
-  function sceneSVG() {
-    var rays = '';
-    for (var i = 0; i < 14; i++) {
-      rays += '<polygon points="450,165 437,-160 463,-160" fill="#ffe9a8" transform="rotate(' + (i * (360 / 14)).toFixed(2) + ' 450 165)"/>';
-    }
-    var stars = [[70,40,1.4],[150,92,1],[230,30,1.2],[330,70,1],[560,38,1.2],[640,82,1],[730,28,1.4],[820,76,1.1],[860,32,1],[120,150,1],[780,150,1],[40,110,1],[880,120,1.1]]
-      .map(function (s) { return '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#fff" opacity=".8"/>'; }).join('');
-    var berries = '<circle cx="30" cy="22" r="3.5" fill="#d32f2f"/><circle cx="82" cy="30" r="3.5" fill="#d32f2f"/><circle cx="145" cy="33" r="3.5" fill="#d32f2f"/><circle cx="205" cy="22" r="3.5" fill="#d32f2f"/>';
-    function garland(extra) {
-      return '<g' + (extra || '') + '>' +
-        '<path d="M-10 8 Q110 52 240 14" stroke="#1f6b34" stroke-width="7" fill="none" stroke-linecap="round"/>' +
-        '<path d="M-10 8 Q110 52 240 14" stroke="#2f8f4a" stroke-width="2" fill="none" stroke-dasharray="3 7" stroke-linecap="round"/>' +
-        berries +
-        '<g transform="translate(51,25)"><g class="ig-sock"><use href="#igSock"/></g></g>' +
-        '<g transform="translate(112,32)"><g class="ig-sock" style="animation-delay:-1.5s"><use href="#igSock"/></g></g>' +
-        '<g transform="translate(176,28)"><g class="ig-sock" style="animation-delay:-3s"><use href="#igSock"/></g></g>' +
-        '</g>';
-    }
-    return '<svg viewBox="0 0 900 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Nativity scene: Mary, Joseph and baby Jesus in a manger under a bright star">' +
-      '<defs>' +
-        '<radialGradient id="igG" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff6c8" stop-opacity="1"/><stop offset="25%" stop-color="#ffd36b" stop-opacity=".95"/><stop offset="60%" stop-color="#ff9f3a" stop-opacity=".35"/><stop offset="100%" stop-color="#ff9f3a" stop-opacity="0"/></radialGradient>' +
-        '<linearGradient id="igSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070d22"/><stop offset="1" stop-color="#22305f"/></linearGradient>' +
-        '<linearGradient id="igSnow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f8ff"/><stop offset="1" stop-color="#c3d1ea"/></linearGradient>' +
-        '<g id="igSock"><rect x="-9" y="-2" width="18" height="30" rx="3" fill="#c62828"/><path d="M-9 22 Q-10 36 -22 40 Q-30 44 -24 52 Q-16 58 -6 50 Q10 42 9 26 Z" fill="#c62828"/><ellipse cx="-21" cy="48" rx="5" ry="4" fill="#fff"/><rect x="-11" y="-6" width="22" height="9" rx="4" fill="#fff"/></g>' +
-      '</defs>' +
-      '<rect width="900" height="300" fill="url(#igSky)"/>' + stars +
-      '<g class="ig-glow"><circle cx="450" cy="165" r="250" fill="url(#igG)"/></g>' +
-      '<g class="ig-rays" opacity=".2">' + rays + '</g>' +
-      '<g class="ig-star"><circle cx="450" cy="55" r="20" fill="url(#igG)" opacity=".9"/><polygon points="450,20 457,48 485,55 457,62 450,90 443,62 415,55 443,48" fill="#fff7d1"/></g>' +
-      '<path d="M0 236 Q150 208 300 230 T600 228 T900 224 V300 H0Z" fill="#26356a"/>' +
-      '<path d="M0 252 Q220 228 450 246 T900 242 V300 H0Z" fill="url(#igSnow)"/>' +
-      '<rect x="300" y="128" width="8" height="116" fill="#2a1d14"/><rect x="592" y="128" width="8" height="116" fill="#2a1d14"/>' +
-      '<polygon points="262,138 450,70 638,138 630,148 450,86 270,148" fill="#1f150e"/>' +
-      '<ellipse cx="450" cy="242" rx="200" ry="10" fill="#b8863a" opacity=".7"/>' +
-      '<polygon points="408,200 492,200 482,226 418,226" fill="#6b4a2b"/>' +
-      '<path d="M418 226 L406 246 M482 226 L494 246" stroke="#4a331d" stroke-width="6" stroke-linecap="round"/>' +
-      '<g class="ig-babyglow"><circle cx="450" cy="190" r="46" fill="url(#igG)"/></g>' +
-      '<path d="M412 202 Q430 186 450 192 Q470 186 488 202 Z" fill="#e0b04e"/>' +
-      '<ellipse cx="452" cy="194" rx="24" ry="9" fill="#f6ead0"/><circle cx="434" cy="190" r="8" fill="#f3cfa6"/>' +
-      /* Mary */
-      '<path d="M345 242 Q350 192 366 174 Q372 168 380 174 Q394 192 398 242 Z" fill="#1d2d63"/>' +
-      '<circle cx="372" cy="160" r="13" fill="#e3b88f"/>' +
-      '<path d="M358 164 Q360 142 372 142 Q386 142 387 164 Q382 156 372 156 Q362 156 358 164 Z" fill="#2c4390"/>' +
-      '<path d="M388 186 Q404 190 414 198" stroke="#1d2d63" stroke-width="7" stroke-linecap="round" fill="none"/>' +
-      /* Joseph */
-      '<path d="M508 242 L514 172 Q530 162 546 172 L552 242 Z" fill="#5b3c22"/>' +
-      '<circle cx="530" cy="154" r="12" fill="#e3b88f"/>' +
-      '<path d="M518 156 Q530 178 542 156 Q540 168 530 172 Q520 168 518 156Z" fill="#3a2615"/>' +
-      '<path d="M517 152 Q530 136 543 152 Q535 146 530 146 Q522 146 517 152Z" fill="#3a2615"/>' +
-      '<path d="M546 184 Q558 190 562 198" stroke="#5b3c22" stroke-width="7" stroke-linecap="round" fill="none"/>' +
-      '<path d="M564 124 L566 244" stroke="#3a2615" stroke-width="4" stroke-linecap="round"/><path d="M564 126 Q564 112 576 114" stroke="#3a2615" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-      garland('') + garland(' transform="translate(900,0) scale(-1,1)"') +
-      '</svg>';
-  }
-
-  var sceneTries = 0;
-  function placeScene() {
-    if (!SHOW_SCENE || document.getElementById('ig-xmas-scene')) return;
-    var foot = document.getElementById('ig-footer');
-    /* wait briefly for nav.js to render the footer so the scene lands after it */
-    if (foot && !foot.firstElementChild && sceneTries++ < 20) { setTimeout(placeScene, 250); return; }
-    var sc = document.createElement('section');
-    sc.id = 'ig-xmas-scene';
-    sc.innerHTML = sceneSVG() + '<div class="ig-cap-text">Merry Christmas from ImpactGrid</div>';
-    if (foot && foot.parentNode) foot.parentNode.insertBefore(sc, foot.nextSibling);
-    else document.body.appendChild(sc);
-  }
-  placeScene();
 
   /* ---------- Santa cap on the logo ---------- */
   var capEl = null;
@@ -198,7 +111,8 @@
 
   /* surfaces snow can settle on */
   var BIN = 5;
-  var SEL = 'img,button,.btn,[class*="card"],[class*="tile"],[class*="btn"],footer,h1,h2,section,#ig-xmas-scene,[class*="box"],[class*="panel"]';
+  var SEL = 'img,button,.btn,h1,h2,h3,footer,section,[class*="card"],[class*="tile"],[class*="btn"],[class*="box"],[class*="panel"],' +
+    '[class*="h-step"],[class*="h-stat"],[class*="h-svc"],[class*="h-quote"],[class*="h-trust"],[class*="h-work"],[class*="h-event"],[class*="h-title"],[class*="h-newsletter"]';
   var cand = [], lastScan = 0, piles = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
 
   function scan() {
@@ -226,7 +140,7 @@
       var n = Math.min(220, Math.ceil(r.width / BIN));
       var p = piles.get(el);
       if (!p || p.length !== n) { p = new Float32Array(n); piles.set(el, p); }
-      out.push({ top: r.top, left: r.left, right: r.right, bins: p, n: n, bw: r.width / n });
+      out.push({ top: r.top, left: r.left, right: r.right, bins: p, n: n, bw: r.width / n, seed: (el.offsetWidth % 11) });
     }
     return out;
   }
@@ -237,7 +151,7 @@
       var i = b + k;
       if (i < 0 || i >= L.n) continue;
       var edge = Math.min(1, (Math.min(i, L.n - 1 - i) + 1) / 6);
-      L.bins[i] = Math.min(MAX_PILE * edge, L.bins[i] + 0.9 * wts[k + 2]);
+      L.bins[i] = Math.min(MAX_PILE * edge, L.bins[i] + 1.4 * wts[k + 2]);
     }
     /* slump: steep spikes spill sideways so drifts look natural */
     for (var j = Math.max(0, b - 2); j <= Math.min(L.n - 1, b + 2); j++) {
@@ -258,7 +172,7 @@
     ctx.lineTo(L.left, L.top);
     var px = L.left, py = L.top;
     for (i = 0; i < L.n; i++) {
-      var x = L.left + (i + 0.5) * L.bw, y = L.top - L.bins[i];
+      var x = L.left + (i + 0.5) * L.bw, y = L.top - L.bins[i] * (0.82 + 0.3 * Math.sin(i * 0.9 + L.seed));
       ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
       px = x; py = y;
     }
@@ -266,6 +180,7 @@
     ctx.lineTo(L.right, L.top + 1.5);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
   }
 
   function make(anywhere) {
@@ -307,6 +222,8 @@
     ctx.fillStyle = 'rgba(255,255,255,0.97)';
     ctx.shadowColor = 'rgba(110,140,185,0.6)';
     ctx.shadowBlur = 3;
+    ctx.strokeStyle = 'rgba(165,190,228,0.55)';
+    ctx.lineWidth = 1;
     for (var q = 0; q < ledges.length; q++) drawPile(ledges[q]);
     ctx.restore();
 
@@ -323,7 +240,7 @@
         var b = Math.min(L.n - 1, Math.floor((f.x - L.left) / L.bw));
         var hy = L.top - L.bins[b];
         if (py <= hy && f.y >= hy) {
-          if (f.z > 0.35 && Math.random() < 0.55) addSnow(L, b);
+          if (f.z > 0.3 && Math.random() < 0.85) addSnow(L, b);
           respawn = true;
           break;
         }
