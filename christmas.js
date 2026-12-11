@@ -109,25 +109,116 @@
     return c;
   })();
 
-  /* surfaces snow can settle on */
-  var BIN = 5;
+  /* Surfaces snow can settle on.
+     Drifts are small canvases placed in PAGE coordinates, so the browser scrolls them
+     natively with the content (no per-frame repositioning = no scroll lag). */
+  var BIN = 5, PILE_H = MAX_PILE + 8, MAX_PILES = 60;
   var SEL = 'img,button,.btn,h1,h2,h3,footer,section,[class*="card"],[class*="tile"],[class*="btn"],[class*="box"],[class*="panel"],' +
     '[class*="h-step"],[class*="h-stat"],[class*="h-svc"],[class*="h-quote"],[class*="h-trust"],[class*="h-work"],[class*="h-event"],[class*="h-title"],[class*="h-newsletter"]';
-  var cand = [], lastScan = 0, piles = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+  var cand = [], lastScan = 0;
+  var pileObjs = (typeof Map !== 'undefined') ? new Map() : null;
+  var pileCount = 0, layer = null;
+
+  function ensureLayer() {
+    if (layer) return layer;
+    layer = document.createElement('div');
+    layer.id = 'ig-xmas-piles';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:60;';
+    document.documentElement.appendChild(layer);
+    return layer;
+  }
 
   function scan() {
     lastScan = Date.now();
     var list = document.querySelectorAll(SEL), out = [];
     for (var i = 0; i < list.length && out.length < 250; i++) {
       var el = list[i];
-      if (el.closest('#ig-xmas-root,#mainNav,#ig-mob-topbar,[role="dialog"],[class*="modal"]')) continue;
+      if (el.closest('#ig-xmas-root,#ig-xmas-piles,#mainNav,#ig-mob-topbar,[role="dialog"],[class*="modal"]')) continue;
       var cs = window.getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0 || cs.position === 'fixed') continue;
       out.push(el);
     }
     cand = out;
+    repositionPiles();
   }
 
+  function destroyPile(el) {
+    var p = pileObjs.get(el);
+    if (p && p.canvas) { if (p.canvas.parentNode) p.canvas.parentNode.removeChild(p.canvas); pileCount--; }
+    pileObjs.delete(el);
+  }
+
+  function getPile(el, w) {
+    var n = Math.min(220, Math.ceil(w / BIN));
+    var p = pileObjs.get(el);
+    if (p && Math.abs(p.w - w) > 6) { destroyPile(el); p = null; }
+    if (!p) {
+      p = { el: el, n: n, w: w, bins: new Float32Array(n), canvas: null, ctx: null, dirty: false, dpr: 1, seed: el.offsetWidth % 11 };
+      pileObjs.set(el, p);
+    }
+    return p;
+  }
+
+  function placePile(p) {
+    if (!p.canvas) return;
+    if (!document.documentElement.contains(p.el)) { destroyPile(p.el); return; }
+    var r = p.el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) { p.canvas.style.display = 'none'; return; }
+    p.canvas.style.display = '';
+    p.canvas.style.left = (r.left + (window.pageXOffset || 0)) + 'px';
+    p.canvas.style.top = (r.top + (window.pageYOffset || 0) - (PILE_H - 3)) + 'px';
+  }
+  function repositionPiles() {
+    if (!pileObjs) return;
+    var arr = [];
+    pileObjs.forEach(function (p) { arr.push(p); });
+    for (var i = 0; i < arr.length; i++) placePile(arr[i]);
+  }
+
+  function ensureCanvas(p) {
+    if (p.canvas) return true;
+    if (pileCount >= MAX_PILES) return false;
+    ensureLayer();
+    var c = document.createElement('canvas');
+    p.dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(p.w * p.dpr);
+    c.height = Math.round(PILE_H * p.dpr);
+    c.style.cssText = 'position:absolute;pointer-events:none;width:' + p.w + 'px;height:' + PILE_H + 'px;';
+    layer.appendChild(c);
+    p.canvas = c; p.ctx = c.getContext('2d'); pileCount++;
+    placePile(p);
+    return true;
+  }
+
+  function paintPile(p) {
+    var c = p.ctx; if (!c) return;
+    var w = p.w, h = PILE_H, bw = w / p.n, y0 = h - 3, i;
+    c.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.beginPath();
+    c.moveTo(0, y0 + 2);
+    c.lineTo(0, y0);
+    var px = 0, py = y0;
+    for (i = 0; i < p.n; i++) {
+      var x = (i + 0.5) * bw, y = y0 - p.bins[i] * (0.82 + 0.3 * Math.sin(i * 0.9 + p.seed));
+      c.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+      px = x; py = y;
+    }
+    c.lineTo(w, y0);
+    c.lineTo(w, y0 + 2);
+    c.closePath();
+    c.fillStyle = 'rgba(255,255,255,0.97)';
+    c.shadowColor = 'rgba(110,140,185,0.6)';
+    c.shadowBlur = 3;
+    c.fill();
+    c.strokeStyle = 'rgba(165,190,228,0.55)';
+    c.lineWidth = 1;
+    c.stroke();
+    p.dirty = false;
+  }
+
+  /* only the elements currently on screen are tested for landing (viewport coords, read-only) */
   function frameLedges() {
     var out = [], seen = {};
     for (var i = 0; i < cand.length && out.length < 28; i++) {
@@ -137,15 +228,14 @@
       var key = Math.round(r.top / 10) + '_' + Math.round(r.left / 60);
       if (seen[key]) continue;
       seen[key] = 1;
-      var n = Math.min(220, Math.ceil(r.width / BIN));
-      var p = piles.get(el);
-      if (!p || p.length !== n) { p = new Float32Array(n); piles.set(el, p); }
-      out.push({ top: r.top, left: r.left, right: r.right, bins: p, n: n, bw: r.width / n, seed: (el.offsetWidth % 11) });
+      var p = getPile(el, r.width);
+      out.push({ top: r.top, left: r.left, right: r.right, bins: p.bins, n: p.n, bw: r.width / p.n, p: p });
     }
     return out;
   }
 
   function addSnow(L, b) {
+    if (!ensureCanvas(L.p)) return;
     var wts = [0.12, 0.4, 1, 0.4, 0.12];
     for (var k = -2; k <= 2; k++) {
       var i = b + k;
@@ -161,26 +251,7 @@
         if (L.bins[j] - L.bins[nb] > 2.2) { L.bins[j] -= 0.3; L.bins[nb] += 0.3; }
       });
     }
-  }
-
-  function drawPile(L) {
-    var has = false, i;
-    for (i = 0; i < L.n; i++) { if (L.bins[i] > 0.25) { has = true; break; } }
-    if (!has) return;
-    ctx.beginPath();
-    ctx.moveTo(L.left, L.top + 1.5);
-    ctx.lineTo(L.left, L.top);
-    var px = L.left, py = L.top;
-    for (i = 0; i < L.n; i++) {
-      var x = L.left + (i + 0.5) * L.bw, y = L.top - L.bins[i] * (0.82 + 0.3 * Math.sin(i * 0.9 + L.seed));
-      ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
-      px = x; py = y;
-    }
-    ctx.lineTo(L.right, L.top);
-    ctx.lineTo(L.right, L.top + 1.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    L.p.dirty = true;
   }
 
   function make(anywhere) {
@@ -210,22 +281,12 @@
     if (!running) return;
     var dt = lastT ? Math.min(3, (ts - lastT) / 16.67) : 1;
     lastT = ts; tClock += dt;
-    if (Date.now() - lastScan > 1500) scan();
+    if (Date.now() - lastScan > 1000) scan();
 
     var wind = Math.sin(tClock * 0.004) * 0.35 + Math.sin(tClock * 0.0011) * 0.25;
-    var ledges = SHOW_PILES && piles ? frameLedges() : [];
+    var ledges = SHOW_PILES && pileObjs ? frameLedges() : [];
 
     ctx.clearRect(0, 0, W, H);
-
-    /* settle + draw drifts */
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,0.97)';
-    ctx.shadowColor = 'rgba(110,140,185,0.6)';
-    ctx.shadowBlur = 3;
-    ctx.strokeStyle = 'rgba(165,190,228,0.55)';
-    ctx.lineWidth = 1;
-    for (var q = 0; q < ledges.length; q++) drawPile(ledges[q]);
-    ctx.restore();
 
     /* flakes */
     for (var i = 0; i < flakes.length; i++) {
@@ -255,6 +316,7 @@
       ctx.drawImage(sprite, f.x - s / 2, f.y - s / 2, s, s);
     }
     ctx.globalAlpha = 1;
+    for (var d2 = 0; d2 < ledges.length; d2++) { if (ledges[d2].p.dirty) paintPile(ledges[d2].p); }
     raf = requestAnimationFrame(frame);
   }
   function start() { if (!running && !reduceMotion) { running = true; lastT = 0; raf = requestAnimationFrame(frame); } }
@@ -275,12 +337,14 @@
     var imgs = wrap.querySelectorAll('.ig-xmas-img');
     for (var i = 0; i < imgs.length; i++) imgs[i].style.display = off ? 'none' : '';
     canvas.style.display = off ? 'none' : '';
+    if (layer) layer.style.display = off ? 'none' : '';
     if (off) stop(); else start();
     try { localStorage.setItem('ig_xmas_off', off ? '1' : '0'); } catch (e) {}
   }
   btn.addEventListener('click', function () { setOff(!off); });
 
   window.addEventListener('resize', function () { if (!off) resize(); });
+  window.addEventListener('load', function () { if (!off) scan(); });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) stop(); else if (!off) start();
   });
