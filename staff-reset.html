@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<script src="theme-init.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Reset staff password - Impact Grid</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="staff.css">
+</head>
+<body>
+<main class="sf-wrap">
+  <img class="sf-logo" alt="Impact Grid" width="56" height="56">
+  <div class="sf-card" id="ask">
+    <h1>Forgot your password?</h1>
+    <p class="sf-sub">Enter your staff email and we will send you a link to choose a new one.</p>
+    <form id="askForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <button class="sf-btn main" id="send" type="submit">Send reset link</button>
+    </form>
+    <p class="sf-msg" id="askMsg" role="alert"></p>
+    <p class="sf-foot"><a href="staff.html">Back to staff sign in</a></p>
+  </div>
+  <div class="sf-card" id="set" hidden>
+    <h1>Choose a new password</h1>
+    <form id="setForm">
+      <label for="pw">New password</label>
+      <input id="pw" type="password" autocomplete="new-password" minlength="10" maxlength="72" required>
+      <label for="pw2">Confirm new password</label>
+      <input id="pw2" type="password" autocomplete="new-password" minlength="10" maxlength="72" required>
+      <p class="sf-hint">At least 10 characters.</p>
+      <button class="sf-btn main" id="save" type="submit">Save password</button>
+    </form>
+    <p class="sf-msg" id="setMsg" role="alert"></p>
+  </div>
+  <div class="sf-card" id="done" hidden>
+    <h1>Password changed</h1>
+    <p class="sf-sub">You can now sign in with your new password.</p>
+    <a class="sf-btn main" href="staff.html" style="display:inline-block;text-decoration:none;">Go to staff sign in</a>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="supabase-config.js"></script>
+<script src="staff-common.js"></script>
+<script>
+var RESET_URL = 'https://www.impactgridgroup.com/staff-reset.html';
+var hash = location.hash || '';
+
+function showSet() { el('ask').hidden = true; el('set').hidden = false; }
+
+/* Arriving from the emailed link: Supabase puts the session in the address after the #. */
+if (/type=recovery/.test(hash)) showSet();
+else if (/error_description=/.test(hash)) {
+  say('askMsg', 'That link has expired or was already used. Enter your email to get a new one.', true);
+}
+
+el('askForm').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  el('send').disabled = true; say('askMsg', 'Sending...');
+  try { await getSupabase().auth.resetPasswordForEmail(el('email').value.trim(), { redirectTo: RESET_URL }); } catch (e) { /* same reply either way, so nobody can test which emails have accounts */ }
+  say('askMsg', 'If that email has an account, a reset link is on its way. Check your spam folder too.');
+  el('send').disabled = false;
+});
+
+el('setForm').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var a = el('pw').value, b = el('pw2').value;
+  if (a.length < 10) return say('setMsg', 'Use at least 10 characters.', true);
+  if (a !== b) return say('setMsg', 'The two passwords do not match.', true);
+  el('save').disabled = true; say('setMsg', 'Saving...');
+  var client = getSupabase();
+  var session = await client.auth.getSession();
+  if (!session.data || !session.data.session) { say('setMsg', 'This link has expired. Go back and request a new one.', true); el('save').disabled = false; return; }
+  var r = await client.auth.updateUser({ password: a });
+  if (r.error) { say('setMsg', r.error.message, true); el('save').disabled = false; return; }
+  await client.auth.signOut();
+  el('set').hidden = true; el('done').hidden = false; history.replaceState(null, '', location.pathname);
+});
+</script>
+</body>
+</html>
