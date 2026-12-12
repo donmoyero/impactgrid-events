@@ -129,17 +129,42 @@
     return layer;
   }
 
+  /* Drifts sit in PAGE coordinates, so they only stay on their element when the whole page
+     scrolls. Elements inside an inner scroll container (admin / dashboard panels, tables, popups)
+     or inside a fixed / sticky bar scroll independently, so a drift there would drift out of
+     place. Those elements get no drifts (the falling snow still shows everywhere). */
+  function movesWithPage(el, cache) {
+    var chain = [], n = el, ok = true;
+    while (n && n !== document.body && n !== document.documentElement) {
+      if (cache.has(n)) { ok = cache.get(n); break; }
+      var cs = window.getComputedStyle(n);
+      chain.push(n);
+      if (cs.position === 'fixed' || cs.position === 'sticky' ||
+          /(auto|scroll)/.test(cs.overflowY) || /(auto|scroll)/.test(cs.overflowX)) { ok = false; break; }
+      n = n.parentElement;
+    }
+    for (var i = 0; i < chain.length; i++) cache.set(chain[i], ok);
+    return ok;
+  }
+
   function scan() {
     lastScan = Date.now();
-    var list = document.querySelectorAll(SEL), out = [];
+    var list = document.querySelectorAll(SEL), out = [], cache = new Map(), keep = new Set();
     for (var i = 0; i < list.length && out.length < 250; i++) {
       var el = list[i];
       if (el.closest('#ig-xmas-root,#ig-xmas-piles,#mainNav,#ig-mob-topbar,[role="dialog"],[class*="modal"]')) continue;
       var cs = window.getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0 || cs.position === 'fixed') continue;
-      out.push(el);
+      if (!movesWithPage(el, cache)) continue;
+      out.push(el); keep.add(el);
     }
     cand = out;
+    // Remove drifts that belong to elements that no longer qualify.
+    if (pileObjs) {
+      var drop = [];
+      pileObjs.forEach(function (p, el) { if (!keep.has(el)) drop.push(el); });
+      for (var d = 0; d < drop.length; d++) destroyPile(drop[d]);
+    }
     repositionPiles();
   }
 
