@@ -25,6 +25,8 @@
   var force = /[?&]xmas=1/.test(location.search);
   if (!inSeason && !force) return;
 
+  var capTargets = [];      // logo <img>s that get the floating Santa cap
+  var capTick = null;       // set further down; repositions the caps
   /* ---------- Santa-cap logo EVERYWHERE ----------
      Every <img> that uses logo.png (nav, mobile menu, admin / dashboard / owner bars, event pages,
      chat avatar, popups) and the browser tab icon switch to logo-christmas-sq.png (same size and shape,
@@ -38,8 +40,14 @@
       var src = img.getAttribute('src') || '';
       if (!re.test(src)) return;
       img.setAttribute('data-ig-xmas', '1');
-      img.addEventListener('error', function () { img.src = src; }, { once: true });
-      img.src = src.replace(/logo\.png(\?.*)?$/, XL);
+      if (img.closest && img.closest('.igd-backdrop,.igd-card,#ig-chat-avatar')) {
+        // small / popup logos: use the image that already has the cap in it
+        img.addEventListener('error', function () { img.src = src; }, { once: true });
+        img.src = src.replace(/logo\.png(\?.*)?$/, XL);
+      } else {
+        capTargets.push(img);   // everywhere else: floating cap, same look as the homepage
+        if (capTick) capTick();
+      }
     }
     function swapIcons() {
       var links = document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]');
@@ -121,22 +129,68 @@
       '<circle cx="38" cy="21" r="4.8" fill="#fff"/></svg>';
     wrap.appendChild(capEl);
   }
-  function positionCap() {
-    if (!capEl) return;
-    var t = document.querySelector('#navLogo .logo-img') || document.querySelector('.mob-topbar-logo img') || document.querySelector('#navLogo');
-    if (!t) { capEl.style.display = 'none'; return; }
-    var r = t.getBoundingClientRect();
-    if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > window.innerHeight) { capEl.style.display = 'none'; return; }
-    var w = Math.max(22, r.width * 0.8), h = w * 36 / 42;
-    capEl.style.width = w + 'px';
-    capEl.style.height = h + 'px';
-    capEl.style.left = (r.left - w * 0.12) + 'px';
-    capEl.style.top = (r.top - h * 0.68) + 'px';
-    capEl.style.display = 'block';
+  var CAP_SVG = '<svg viewBox="0 0 42 36" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M4 26 Q5 8 23 5 Q36 3 39 21 Q29 12 25 27 Z" fill="#d32f2f"/>' +
+    '<path d="M4 26 Q10 12 23 5 Q14 12 12 27Z" fill="#b71c1c" opacity=".55"/>' +
+    '<rect x="1" y="24" width="27" height="9" rx="4.5" fill="#fff"/>' +
+    '<circle cx="38" cy="21" r="4.8" fill="#fff"/></svg>';
+  var capMap = [];  // { img, el }
+  function isFixedLogo(img) {
+    for (var n = img; n && n.nodeType === 1; n = n.parentElement) {
+      var pos = getComputedStyle(n).position;
+      if (pos === 'fixed' || pos === 'sticky') return true;
+    }
+    return false;
   }
-  setInterval(positionCap, 800);
-  window.addEventListener('resize', positionCap);
-  positionCap();
+  function positionCaps() {
+    var sx = window.pageXOffset || 0, sy = window.pageYOffset || 0;
+    for (var i = capTargets.length - 1; i >= 0; i--) {
+      var img = capTargets[i], rec = null;
+      for (var k = 0; k < capMap.length; k++) if (capMap[k].img === img) { rec = capMap[k]; break; }
+      if (!document.documentElement.contains(img)) {
+        capTargets.splice(i, 1);
+        if (rec) { rec.el.remove(); capMap.splice(capMap.indexOf(rec), 1); }
+        continue;
+      }
+      if (!rec) {
+        var el = document.createElement('div');
+        el.className = 'ig-xmas-cap';
+        el.setAttribute('aria-hidden', 'true');
+        el.innerHTML = CAP_SVG;
+        wrap.appendChild(el);
+        rec = { img: img, el: el };
+        capMap.push(rec);
+      }
+      var el2 = rec.el, r = img.getBoundingClientRect();
+      if (getComputedStyle(img).visibility === 'hidden') { el2.style.display = 'none'; continue; }
+      var fixed = isFixedLogo(img);
+      if (r.width < 8 || r.height < 8 || !img.offsetParent && getComputedStyle(img).position !== 'fixed' ||
+          (fixed && (r.right < 0 || r.left > window.innerWidth || r.bottom < 0 || r.top > window.innerHeight))) {
+        el2.style.display = 'none'; continue;
+      }
+      var w = Math.max(22, r.width * 0.8), h = w * 36 / 42;
+      var left = r.left - w * 0.12, top = r.top - h * 0.68;
+      el2.style.width = w + 'px';
+      el2.style.height = h + 'px';
+      el2.style.position = fixed ? 'fixed' : 'absolute';
+      el2.style.left = (fixed ? left : left + sx) + 'px';
+      el2.style.top = (fixed ? top : top + sy) + 'px';
+      el2.style.display = 'block';
+      if (!fixed) {   // correct for any positioned <body> offset
+        var b = el2.getBoundingClientRect();
+        var dx = b.left - left, dy = b.top - top;
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+          el2.style.left = (left + sx - dx) + 'px';
+          el2.style.top = (top + sy - dy) + 'px';
+        }
+      }
+    }
+  }
+  capTick = positionCaps;
+  setInterval(positionCaps, 800);
+  window.addEventListener('resize', positionCaps);
+  window.addEventListener('load', positionCaps);
+  positionCaps();
 
   /* ---------- snow ---------- */
   var canvas = document.createElement('canvas');
