@@ -17,7 +17,7 @@
   <div id="content" hidden>
     <div class="sf-card">
       <h1>Invite staff</h1>
-      <p class="sf-sub">They get an email with a link to choose their password. The link lasts 72 hours. Use an email that has no Impact Grid login yet.</p>
+      <p class="sf-sub">They get an email with a link to choose their password. The link lasts 72 hours.</p>
       <form id="form">
         <label for="name">Full name</label>
         <input id="name" type="text" maxlength="120" required>
@@ -76,7 +76,7 @@ async function load() {
     if (s.status === 'active') row.append(button('Suspend', function () { return change('suspend'); }));
     if (s.status === 'suspended') row.append(button('Reactivate', function () { return change('reactivate'); }));
     row.append(button('Remove', function () {
-      if (!confirm('Remove ' + s.full_name + '? Their staff login will be deleted.')) return Promise.reject(new Error('Not removed.'));
+      if (!confirm('Remove ' + s.full_name + '? Their staff access will end.')) return Promise.reject(new Error('Not removed.'));
       return change('remove');
     }));
     el('list').appendChild(row);

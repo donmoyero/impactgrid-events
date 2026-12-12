@@ -32,7 +32,7 @@
 var invite = location.hash.slice(1);
 
 staffApi('/staff/invite-check', { token: invite }).then(function (r) {
-  el('intro').textContent = 'Hi ' + r.fullName + '. Choose a password for ' + r.email + '. Use at least 10 characters.';
+  el('intro').textContent = 'Hi ' + r.fullName + '. Choose a password for ' + r.email + '. Use at least 10 characters. If you already have an Impact Grid login with this email, this becomes its new password.';
   el('form').hidden = false;
 }).catch(function (e) { el('intro').textContent = e.message; });
 
