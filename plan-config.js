@@ -26,8 +26,7 @@ window.IG_PLAN_CONFIG = {
     evaluator:           3,
     content_plan:        3,
     data_retention_days: 7,       // authoritative — 30 days is wrong everywhere
-    support:             'None',
-    stripe_link:         null
+    support:             'None'
   },
 
   professional: {
@@ -39,8 +38,7 @@ window.IG_PLAN_CONFIG = {
     evaluator:           10,
     content_plan:        99,
     data_retention_days: null,    // kept while subscription is active
-    support:             'Email',
-    stripe_link:         'https://buy.stripe.com/cNiaEQgYEgpO0Akgik8N206'
+    support:             'Email'
   },
 
   enterprise: {
@@ -52,8 +50,7 @@ window.IG_PLAN_CONFIG = {
     evaluator:           Infinity,
     content_plan:        Infinity,
     data_retention_days: null,    // forever
-    support:             'Priority (24hr)',
-    stripe_link:         'https://buy.stripe.com/28E28k4bS8Xmera2ru8N207'
+    support:             'Priority (24hr)'
   },
 
   admin: {
@@ -65,8 +62,7 @@ window.IG_PLAN_CONFIG = {
     evaluator:           Infinity,
     content_plan:        Infinity,
     data_retention_days: null,
-    support:             'Internal',
-    stripe_link:         null
+    support:             'Internal'
   }
 
 };

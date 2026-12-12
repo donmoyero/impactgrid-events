@@ -952,16 +952,14 @@
           <div class="trial-exhausted-banner" id="trialExhaustedBanner">
             <div class="teb-text">
               <strong id="teb-heading">You've used all your free AI credits this month</strong>
-              <span id="teb-body">AI-powered tools are locked until you upgrade or your credits reset on the 1st.</span>
+              <span id="teb-body">AI-powered tools are locked until your credits reset on the 1st.</span>
             </div>
-            <a href="join.html">Upgrade →</a>
           </div>
 
           <!-- Current Plan Hero -->
           <div class="s-card">
             <div class="s-card-head">
               <div><h3>Your Plan</h3><p>Your current subscription and feature access.</p></div>
-              <a href="join.html" class="btn-sm btn-sm-ghost">View all plans</a>
             </div>
 
             <div class="plan-hero">
@@ -969,9 +967,6 @@
                 <div class="plan-badge-large" id="plan-badge-large">Free</div>
                 <div class="plan-name-large" id="plan-name-large">Free Plan</div>
                 <div class="plan-tagline" id="plan-tagline">Try Impact Grid with no card needed.</div>
-              </div>
-              <div id="plan-upgrade-cta">
-                <a href="join.html" class="btn btn-gold">Upgrade Plan →</a>
               </div>
             </div>
 
@@ -987,7 +982,7 @@
             <div class="trial-blur-content" id="toolsBlurContent">
               <div class="s-card">
                 <div class="s-card-head">
-                  <div><h3>Your Tools</h3><p>All Impact Grid tools — click to open. Locked tools require a plan upgrade.</p></div>
+                  <div><h3>Your Tools</h3><p>All Impact Grid tools — click to open. Locked tools aren’t included in your plan.</p></div>
                 </div>
                 <div class="tools-grid" id="toolsGrid">
                   <!-- JS renders tool links here -->
@@ -1018,32 +1013,7 @@
             <!-- Overlay injected by JS when exhausted -->
           </div>
 
-          <!-- Plan cards — upgrade options -->
-          <div class="s-card" id="plan-upgrade-section">
-            <div class="s-card-head">
-              <div><h3>Upgrade Your Plan</h3><p>Unlock more tools, more saves, and unlimited AI uses.</p></div>
-            </div>
-            <div class="plan-cards">
-              <div class="plan-card" id="pc-free">
-                <div class="plan-card-name">Free</div>
-                <div class="plan-card-price">£0 <span>/mo</span></div>
-                <div class="plan-card-desc" id="pc-free-desc">3 AI uses/mo · Browse events · Data deleted after 7 days</div>
-                <span class="plan-card-cta current-label" id="pc-free-cta">Current plan</span>
-              </div>
-              <div class="plan-card" id="pc-professional">
-                <div class="plan-card-name">Professional</div>
-                <div class="plan-card-price">£8.99 <span>/mo</span></div>
-                <div class="plan-card-desc" id="pc-professional-desc">100 AI uses/mo · Full dashboard access · Email support</div>
-                <a href="https://buy.stripe.com/cNiaEQgYEgpO0Akgik8N206" target="_blank" class="plan-card-cta gold" id="pc-professional-cta">Get Professional →</a>
-              </div>
-              <div class="plan-card" id="pc-enterprise">
-                <div class="plan-card-name">Enterprise</div>
-                <div class="plan-card-price">£13.99 <span>/mo</span></div>
-                <div class="plan-card-desc" id="pc-enterprise-desc">Unlimited AI · Full access · Priority support</div>
-                <a href="https://buy.stripe.com/28E28k4bS8Xmera2ru8N207" target="_blank" class="plan-card-cta gold" id="pc-enterprise-cta">Get Enterprise →</a>
-              </div>
-            </div>
-          </div>
+
 
         </section>
 
@@ -1671,7 +1641,7 @@
       { icon:'', name:'Photo Events',      href:'dashboard.html',             plans:['free','professional','enterprise','admin'], limit:{ free:'Browse events', professional:'Full access', enterprise:'Full access', admin:'Full access' } },
       { icon:'', name:'My Portfolio',      href:'dashboard.html',             plans:['free','professional','enterprise','admin'], limit:{ free:'3 portfolios (7-day)', professional:'3 portfolios (permanent)', enterprise:'Unlimited (permanent)', admin:'Unlimited' } },
       { icon:'', name:'Dashboard',         href:'dashboard.html',             plans:['free','professional','enterprise','admin'], limit:{ free:'Read-only', professional:'Full access', enterprise:'Full access', admin:'Full access' } },
-      { icon:'', name:'AI Adviser',        href:'dashboard.html',             plans:['professional','enterprise','admin'],        limit:{ free:'Upgrade to Pro', professional:'10 msgs/mo', enterprise:'Unlimited', admin:'Unlimited' } },
+      { icon:'', name:'AI Adviser',        href:'dashboard.html',             plans:['professional','enterprise','admin'],        limit:{ free:'Not included', professional:'10 msgs/mo', enterprise:'Unlimited', admin:'Unlimited' } },
       { icon:'', name:'AI Evaluator',      href:'dashboard.html',             plans:['free','professional','enterprise','admin'], limit:{ free:'3/mo', professional:'10/mo', enterprise:'Unlimited', admin:'Unlimited' } },
       { icon:'', name:'Content Calendar',  href:'dashboard.html',             plans:['free','professional','enterprise','admin'], limit:{ free:'3/mo', professional:'Unlimited', enterprise:'Unlimited', admin:'Unlimited' } },
       { icon:'', name:'Trend Feed',        href:'dashboard.html',             plans:['free','professional','enterprise','admin'], limit:{ free:'Read-only', professional:'Full + personalised', enterprise:'Full + personalised', admin:'Full + personalised' } },
@@ -1749,7 +1719,7 @@
         var pfSub    = isAdmin
           ? 'Admin — permanent, no limits'
           : plan === 'free'
-            ? 'Saved items deleted after ' + pfRetDays + ' days · upgrade to keep them permanently'
+            ? 'Saved items deleted after ' + pfRetDays + ' days'
             : plan === 'professional'
               ? (function() { var n = (window.IG_PLAN_CONFIG && window.IG_PLAN_CONFIG.professional ? window.IG_PLAN_CONFIG.professional.portfolios : 1); return n + ' live portfolio' + (n !== 1 ? 's' : '') + ' saved permanently'; })()
               : 'Up to ' + (window.IG_PLAN_CONFIG && window.IG_PLAN_CONFIG.enterprise ? window.IG_PLAN_CONFIG.enterprise.portfolios : 3) + ' live portfolios saved permanently';
@@ -1777,7 +1747,7 @@
               '<span class="tool-name">' + t.name + '</span>' +
               '<span class="tool-limit">' + limitText + '</span>' +
             '</span>' +
-            (!hasAccess ? '<span class="tool-lock-badge">Upgrade</span>' : '') +
+            (!hasAccess ? '<span class="tool-lock-badge">Locked</span>' : '') +
           '</a>';
         }).join('');
       }
@@ -1880,7 +1850,7 @@
             ? "You've used all your free AI credits this month"
             : "You've used all your monthly AI credits";
           if (_bodyEl) _bodyEl.textContent = _isFree2
-            ? "AI-powered tools are locked until you upgrade or your credits reset on the 1st."
+            ? "AI-powered tools are locked until your credits reset on the 1st."
             : "AI-powered tools are locked until your credits reset on the 1st.";
         }
       }
@@ -1904,9 +1874,9 @@
         var _isFree = (_plan === 'free');
         var _heading = _isFree ? 'Free Trial Limit Reached' : 'Monthly AI Limit Reached';
         var _body    = _isFree
-          ? 'You\'ve used all ' + _limit + ' AI credits included in the Free plan this month. Upgrade to keep using AI-powered tools.'
+          ? 'You\'ve used all ' + _limit + ' AI credits included in the Free plan this month. They reset on the 1st.'
           : 'You\'ve used all ' + _limit + ' AI credits in your ' + (_plan.charAt(0).toUpperCase() + _plan.slice(1)) + ' plan this month. They reset on the 1st.';
-        var _cta     = _isFree ? '<a href="join.html">Upgrade Now →</a>' : '';
+        var _cta     = '';
         /* Build overlay */
         var overlay = document.createElement('div');
         overlay.className = 'trial-blur-overlay';
