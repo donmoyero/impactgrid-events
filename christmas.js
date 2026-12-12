@@ -13,7 +13,7 @@
     // { src: 'https://res.cloudinary.com/YOUR_CLOUD/image/upload/holly-left.png',  side: 'left',  width: 220 },
     // { src: 'https://res.cloudinary.com/YOUR_CLOUD/image/upload/holly-right.png', side: 'right', width: 220 }
   ];
-  var SHOW_CAP   = true;     // Santa cap on the logo
+  var SHOW_CAP   = false;    // old floating cap (replaced by the capped logo image below)
   var SHOW_PILES = true;     // snow settles on cards / images / buttons
   var MAX_FLAKES = 130;
   var MAX_PILE   = 15;       // tallest drift, px
@@ -24,6 +24,56 @@
   var inSeason = (m === 11) || (m === 0 && d <= 6);
   var force = /[?&]xmas=1/.test(location.search);
   if (!inSeason && !force) return;
+
+  /* ---------- Santa-cap logo EVERYWHERE ----------
+     Every <img> that uses logo.png (nav, mobile menu, admin / dashboard / owner bars, event pages,
+     chat avatar, popups) and the browser tab icon switch to logo-christmas-sq.png (same size and shape,
+     cap included). Works for images added later by nav.js / popups too. Outside 1 Dec - 6 Jan this
+     whole script exits above, so the normal logo comes back by itself. */
+  (function () {
+    var XL = 'logo-christmas-sq.png?v=20261212';
+    var re = /(^|\/)logo\.png(\?.*)?$/;
+    function swapImg(img) {
+      if (!img || img.nodeType !== 1 || img.tagName !== 'IMG' || img.getAttribute('data-ig-xmas')) return;
+      var src = img.getAttribute('src') || '';
+      if (!re.test(src)) return;
+      img.setAttribute('data-ig-xmas', '1');
+      img.addEventListener('error', function () { img.src = src; }, { once: true });
+      img.src = src.replace(/logo\.png(\?.*)?$/, XL);
+    }
+    function swapIcons() {
+      var links = document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]');
+      for (var i = 0; i < links.length; i++) {
+        if (links[i].getAttribute('data-ig-xmas')) continue;
+        links[i].setAttribute('data-ig-xmas', '1');
+        links[i].type = 'image/png';
+        links[i].href = XL;
+      }
+      if (!links.length) {
+        var l = document.createElement('link');
+        l.rel = 'icon'; l.type = 'image/png'; l.href = XL; l.setAttribute('data-ig-xmas', '1');
+        document.head.appendChild(l);
+      }
+    }
+    function sweep(root) {
+      var imgs = (root || document).querySelectorAll('img');
+      for (var i = 0; i < imgs.length; i++) swapImg(imgs[i]);
+    }
+    sweep(); swapIcons();
+    new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'attributes') { swapImg(m.target); continue; }
+        for (var j = 0; j < m.addedNodes.length; j++) {
+          var n = m.addedNodes[j];
+          if (n.nodeType !== 1) continue;
+          if (n.tagName === 'IMG') swapImg(n); else if (n.querySelectorAll) sweep(n);
+        }
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    document.addEventListener('DOMContentLoaded', function () { sweep(); swapIcons(); });
+    window.addEventListener('load', function () { sweep(); swapIcons(); });
+  })();
 
   var off = false;
   try { off = localStorage.getItem('ig_xmas_off') === '1'; } catch (e) {}
