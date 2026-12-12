@@ -2,7 +2,7 @@
  * - Realistic snowfall that settles and piles up on cards, images, buttons and the footer
  * - Santa cap on the logo
  * - ❄ button (bottom-left) switches the snow off
- * Active 1 Dec - 6 Jan. Preview any time with ?xmas=1 in the URL.
+ * Active 1 Dec - 31 Dec only; on 1 Jan the whole site is back to normal. Preview any time with ?xmas=1 in the URL.
  */
 (function () {
   'use strict';
@@ -21,7 +21,7 @@
 
   var now = new Date();
   var m = now.getMonth(), d = now.getDate();
-  var inSeason = (m === 11) || (m === 0 && d <= 6);
+  var inSeason = (m === 11);   // December only: 1 Dec - 31 Dec
   var force = /[?&]xmas=1/.test(location.search);
   if (!inSeason && !force) return;
 
@@ -30,7 +30,7 @@
   /* ---------- Santa-cap logo EVERYWHERE ----------
      Every <img> that uses logo.png (nav, mobile menu, admin / dashboard / owner bars, event pages,
      chat avatar, popups) and the browser tab icon switch to logo-christmas-sq.png (same size and shape,
-     cap included). Works for images added later by nav.js / popups too. Outside 1 Dec - 6 Jan this
+     cap included). Works for images added later by nav.js / popups too. Outside 1 Dec - 31 Dec this
      whole script exits above, so the normal logo comes back by itself. */
   (function () {
     var XL = 'logo-christmas-sq.png?v=20261212';
@@ -451,6 +451,51 @@
   function start() { if (!running && !reduceMotion) { running = true; lastT = 0; raf = requestAnimationFrame(frame); } }
   function stop() { running = false; if (raf) cancelAnimationFrame(raf); ctx.clearRect(0, 0, W, H); }
 
+
+  /* ---------- snow piling up along the bottom of the screen ----------
+     One fixed strip (no effect on page height or scrolling). It starts as a thin layer and
+     slowly builds up to GROUND_MAX px over about 2 minutes; the progress is remembered while the
+     visitor moves between pages. Sits below menus, popups and the chat bubble. */
+  var GROUND_MAX = (window.innerWidth < 700) ? 18 : 28;
+  var GROUND_MIN = 4, GROUND_SECS = 120;
+  var ground = document.createElement('canvas');
+  ground.id = 'ig-xmas-ground';
+  ground.setAttribute('aria-hidden', 'true');
+  ground.style.cssText = 'position:fixed;left:0;bottom:0;width:100%;pointer-events:none;z-index:60';
+  wrap.appendChild(ground);
+  var gctx = ground.getContext('2d');
+  var gElapsed = 0, gDrawn = -1;
+  try { gElapsed = parseFloat(sessionStorage.getItem('ig_xmas_ground_t')) || 0; } catch (e) {}
+  function groundH() { return GROUND_MIN + Math.min(1, gElapsed / GROUND_SECS) * (GROUND_MAX - GROUND_MIN); }
+  function drawGround() {
+    var dpr = window.devicePixelRatio || 1, w = window.innerWidth, h = groundH();
+    var boxH = GROUND_MAX + 6;
+    ground.width = Math.round(w * dpr); ground.height = Math.round(boxH * dpr);
+    ground.style.height = boxH + 'px';
+    gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    gctx.clearRect(0, 0, w, boxH);
+    function top(x) {   // soft, uneven drifts
+      return boxH - h * (0.78 + 0.14 * Math.sin(x * 0.011 + 1.3) + 0.08 * Math.sin(x * 0.034 + 4.1) + 0.04 * Math.sin(x * 0.09 + 2.2));
+    }
+    gctx.beginPath(); gctx.moveTo(0, boxH);
+    for (var x = 0; x <= w; x += 4) gctx.lineTo(x, top(x));
+    gctx.lineTo(w, boxH); gctx.closePath();
+    var g = gctx.createLinearGradient(0, boxH - h, 0, boxH);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#dde8f4');
+    gctx.shadowColor = 'rgba(120,150,190,.35)'; gctx.shadowBlur = 4; gctx.shadowOffsetY = -1;
+    gctx.fillStyle = g; gctx.fill();
+    gDrawn = h;
+  }
+  drawGround();
+  window.addEventListener('resize', drawGround);
+  var gTimer = setInterval(function () {
+    if (document.hidden || off) return;
+    gElapsed += 2;
+    try { sessionStorage.setItem('ig_xmas_ground_t', String(gElapsed)); } catch (e) {}
+    if (Math.abs(groundH() - gDrawn) >= 0.4) drawGround();
+    if (gElapsed >= GROUND_SECS + 4) clearInterval(gTimer);
+  }, 2000);
+
   /* ---------- toggle ---------- */
   var btn = document.createElement('button');
   btn.id = 'ig-xmas-toggle';
@@ -467,6 +512,7 @@
     for (var i = 0; i < imgs.length; i++) imgs[i].style.display = off ? 'none' : '';
     canvas.style.display = off ? 'none' : '';
     if (layer) layer.style.display = off ? 'none' : '';
+    ground.style.display = off ? 'none' : '';
     if (off) stop(); else start();
     try { localStorage.setItem('ig_xmas_off', off ? '1' : '0'); } catch (e) {}
   }
