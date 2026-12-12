@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<script src="theme-init.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Staff sign in - Impact Grid</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="staff.css">
+</head>
+<body>
+<main class="sf-wrap">
+  <div class="sf-card" id="signin" hidden>
+    <h1>Staff sign in</h1>
+    <form id="form">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <button class="sf-btn main" id="go" type="submit">Sign in</button>
+    </form>
+    <p class="sf-msg" id="msg" role="alert"></p>
+  </div>
+  <div class="sf-card" id="home" hidden>
+    <h1 id="hello"></h1>
+    <p class="sf-sub">Your account is ready. You have access to:</p>
+    <ul id="perms"></ul>
+    <p class="sf-sub">Uploading and submitting are being built and will appear here.</p>
+    <button class="sf-btn" id="out" type="button">Sign out</button>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="supabase-config.js"></script>
+<script src="staff-common.js"></script>
+<script>
+async function show() {
+  var token = await sessionToken();
+  if (!token) { el('signin').hidden = false; el('home').hidden = true; return; }
+  try {
+    var me = await staffApi('/staff/me', null, token);
+    el('hello').textContent = 'Hello, ' + me.fullName;
+    el('perms').textContent = '';
+    me.permissions.forEach(function (p) {
+      var li = document.createElement('li'); li.textContent = PERMISSION_LABELS[p] || p; el('perms').appendChild(li);
+    });
+    el('home').hidden = false; el('signin').hidden = true;
+  } catch (e) {
+    el('signin').hidden = false; el('home').hidden = true;
+    say('msg', e.status === 403 ? 'This login does not have staff access.' : e.message, true);
+  }
+}
+el('form').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  el('go').disabled = true; say('msg', 'Signing in...');
+  var r = await getSupabase().auth.signInWithPassword({ email: el('email').value.trim(), password: el('pw').value });
+  if (r.error) say('msg', 'Wrong email or password.', true); else { say('msg', ''); await show(); }
+  el('go').disabled = false;
+});
+el('out').addEventListener('click', async function () { await getSupabase().auth.signOut(); location.reload(); });
+show();
+</script>
+</body>
+</html>

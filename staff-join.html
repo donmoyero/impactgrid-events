@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<script src="theme-init.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Set your password - Impact Grid Staff</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="staff.css">
+</head>
+<body>
+<main class="sf-wrap">
+  <div class="sf-card">
+    <h1>Impact Grid Staff</h1>
+    <p class="sf-sub" id="intro">Checking your invitation...</p>
+    <form id="form" hidden>
+      <label for="pw">New password</label>
+      <input id="pw" type="password" autocomplete="new-password" minlength="10" maxlength="72" required>
+      <label for="pw2">Confirm new password</label>
+      <input id="pw2" type="password" autocomplete="new-password" minlength="10" maxlength="72" required>
+      <button class="sf-btn main" id="save" type="submit">Save password</button>
+    </form>
+    <p class="sf-msg" id="msg" role="alert"></p>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="supabase-config.js"></script>
+<script src="staff-common.js"></script>
+<script>
+var invite = location.hash.slice(1);
+
+staffApi('/staff/invite-check', { token: invite }).then(function (r) {
+  el('intro').textContent = 'Hi ' + r.fullName + '. Choose a password for ' + r.email + '. Use at least 10 characters.';
+  el('form').hidden = false;
+}).catch(function (e) { el('intro').textContent = e.message; });
+
+el('form').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var password = el('pw').value, confirm = el('pw2').value;
+  if (password !== confirm) return say('msg', 'The two passwords do not match.', true);
+  el('save').disabled = true; say('msg', 'Saving...');
+  try {
+    var r = await staffApi('/staff/accept', { token: invite, password: password, confirm: confirm });
+    await getSupabase().auth.signOut();
+    var signIn = await getSupabase().auth.signInWithPassword({ email: r.email, password: password });
+    location.replace('staff.html' + (signIn.error ? '?new=1' : ''));
+  } catch (e) { say('msg', e.message, true); el('save').disabled = false; }
+});
+</script>
+</body>
+</html>

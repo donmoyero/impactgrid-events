@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<script src="theme-init.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Staff access - Impact Grid Admin</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="staff.css">
+</head>
+<body>
+<main class="sf-wrap wide">
+  <p><a href="admin.html">Back to admin</a></p>
+  <p class="sf-msg" id="top" role="alert">Loading...</p>
+  <div id="content" hidden>
+    <div class="sf-card">
+      <h1>Invite staff</h1>
+      <p class="sf-sub">They get an email with a link to choose their password. The link lasts 72 hours. Use an email that has no Impact Grid login yet.</p>
+      <form id="form">
+        <label for="name">Full name</label>
+        <input id="name" type="text" maxlength="120" required>
+        <label for="email">Email</label>
+        <input id="email" type="email" required>
+        <div class="sf-checks" id="checks"></div>
+        <button class="sf-btn main" id="send" type="submit">Send invite</button>
+      </form>
+      <p class="sf-msg" id="msg" role="alert"></p>
+    </div>
+    <div class="sf-card">
+      <h2>Your staff</h2>
+      <div id="list"></div>
+    </div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="supabase-config.js"></script>
+<script src="staff-common.js"></script>
+<script>
+var token = null;
+
+function boxes(container, permissions, chosen) {
+  permissions.forEach(function (p) {
+    var label = document.createElement('label'), box = document.createElement('input');
+    box.type = 'checkbox'; box.value = p; box.checked = chosen.indexOf(p) !== -1;
+    label.appendChild(box); label.appendChild(document.createTextNode(PERMISSION_LABELS[p] || p));
+    container.appendChild(label);
+  });
+}
+function checked(container) { return Array.prototype.map.call(container.querySelectorAll('input:checked'), function (b) { return b.value; }); }
+function button(text, run) {
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'sf-btn'; b.textContent = text;
+  b.onclick = async function () {
+    b.disabled = true; say('top', 'Working...');
+    try { await run(); say('top', 'Done.'); await load(); } catch (e) { say('top', e.message, true); b.disabled = false; }
+  };
+  return b;
+}
+function date(v) { return v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'never'; }
+
+async function load() {
+  var r = await staffApi('/staff/admin/list', null, token);
+  if (!el('checks').children.length) boxes(el('checks'), r.permissions, r.permissions);
+  el('list').textContent = r.staff.length ? '' : 'No staff yet.';
+  r.staff.forEach(function (s) {
+    var row = document.createElement('div'); row.className = 'sf-person';
+    var head = document.createElement('strong'); head.textContent = s.full_name + ' (' + s.status + ')';
+    var info = document.createElement('div');
+    info.textContent = s.email + ' | ' + (s.status === 'invited' ? 'link expires ' + date(s.invite_expires_at) : 'last seen ' + date(s.last_seen_at));
+    var perms = document.createElement('div'); perms.className = 'sf-checks'; boxes(perms, r.permissions, s.permissions);
+    var change = function (action) { return staffApi('/staff/admin/change', { id: s.id, action: action, permissions: checked(perms) }, token); };
+    row.append(head, info, perms, button('Save permissions', function () { return change('permissions'); }));
+    if (s.status === 'invited') row.append(button('Send new link', function () { return staffApi('/staff/admin/invite', { email: s.email, fullName: s.full_name, permissions: checked(perms) }, token); }));
+    if (s.status === 'active') row.append(button('Suspend', function () { return change('suspend'); }));
+    if (s.status === 'suspended') row.append(button('Reactivate', function () { return change('reactivate'); }));
+    row.append(button('Remove', function () {
+      if (!confirm('Remove ' + s.full_name + '? Their staff login will be deleted.')) return Promise.reject(new Error('Not removed.'));
+      return change('remove');
+    }));
+    el('list').appendChild(row);
+  });
+}
+
+el('form').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  el('send').disabled = true; say('msg', 'Sending...');
+  try {
+    await staffApi('/staff/admin/invite', { email: el('email').value.trim(), fullName: el('name').value.trim(), permissions: checked(el('checks')) }, token);
+    say('msg', 'Invite sent.'); el('name').value = ''; el('email').value = ''; await load();
+  } catch (e) { say('msg', e.message, true); }
+  el('send').disabled = false;
+});
+
+(async function () {
+  token = await sessionToken();
+  if (!token) return location.replace('login.html');
+  try { await load(); el('content').hidden = false; say('top', ''); }
+  catch (e) { say('top', e.status === 403 ? 'Only the admin can open this page.' : e.message, true); }
+})();
+</script>
+</body>
+</html>
