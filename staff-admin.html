@@ -69,6 +69,7 @@ function date(v) { return fmtDate(v); }
 async function load() {
   var r = await staffApi('/staff/admin/list', null, token);
   await loadInbox();
+  try { if (window.parent !== window) window.parent.postMessage('staff-changed', location.origin); } catch (e) {}
   if (!el('checks').children.length) boxes(el('checks'), r.permissions, r.permissions);
   el('list').textContent = r.staff.length ? '' : 'No staff yet.';
   r.staff.forEach(function (s) {

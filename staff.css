@@ -54,3 +54,7 @@ body.embed .sf-wrap{margin:0;padding:0;}
 .sf-actions{display:flex;gap:8px;flex-wrap:wrap;}
 .sf-actions .sf-btn{margin:8px 0 0 0;}
 .sf-hint{font-size:13px;color:var(--text2);margin-top:6px;}
+.sf-logo{display:block;width:56px;height:56px;border-radius:12px;object-fit:cover;margin:0 0 16px;}
+.sf-center .sf-logo{margin:0 auto 16px;}
+.sf-foot{font-size:13px;margin-top:14px;}
+.sf-foot a{text-decoration:underline;}

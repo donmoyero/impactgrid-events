@@ -514,7 +514,7 @@ tr:hover td{background:var(--bg2);}
     <div class="sb-section">
       <div class="sb-section-label">Team</div>
       <nav class="sb-nav">
-        <a href="#" onclick="return nav('staff',this)"><span class="sb-ico"></span>Staff</a>
+        <a href="#" onclick="return nav('staff',this)"><span class="sb-ico"></span>Staff<span class="sb-badge" id="staffBadge" style="display:none;">0</span></a>
       </nav>
     </div>
     <div class="sb-section">
@@ -2438,6 +2438,7 @@ document.addEventListener('DOMContentLoaded', async function(){
   if(verdict === 'not-admin'){ window.location.href='dashboard.html'; return; }
   if(verdict !== 'ok'){ showGateError(); return; }
   document.documentElement.classList.remove('ig-gate');
+  refreshStaffBadge(); setInterval(refreshStaffBadge, 60000);
   document.getElementById('topbarUser').textContent = data.session.user.email;
   loadStats();
   if(window.loadDashboard) loadDashboard();
@@ -2497,6 +2498,18 @@ function nav(id,el){
   if(loaders[id]&&window[loaders[id]]) window[loaders[id]]();
   return false;
 }
+
+/*  Menu badge: staff work waiting for review plus unread staff messages  */
+async function refreshStaffBadge(){
+  try{
+    var s=(await getSupabase().auth.getSession()).data.session; if(!s) return;
+    var r=await fetch(EVENTS_API+'/api/staff/admin/summary',{headers:{'Authorization':'Bearer '+s.access_token}});
+    if(!r.ok) return;
+    var j=await r.json(), n=(j.waiting||0)+(j.unread||0), b=document.getElementById('staffBadge');
+    if(b){ b.textContent=n; b.style.display=n?'':'none'; }
+  }catch(e){}
+}
+window.addEventListener('message',function(ev){ if(ev.origin===location.origin && ev.data==='staff-changed') refreshStaffBadge(); });
 
 /*  Staff lives in staff-admin.html, shown inside the dashboard  */
 function loadStaffPage(){

@@ -17,6 +17,7 @@ async function drawWork(id) {
   try { w = await staffApi('/staff/admin/workstation/' + encodeURIComponent(id), null, token); }
   catch (e) { closeWork(); say('top', e.message, true); return; }
   say('top', '');
+  try { if (window.parent !== window) window.parent.postMessage('staff-changed', location.origin); } catch (e) {}
   var p = w.person, waiting = w.submissions.filter(function (s) { return s.status === 'pending'; }).length;
   var unread = w.messages.filter(function (m) { return !m.from_admin && !m.read_at; }).length;
 
