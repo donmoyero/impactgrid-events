@@ -512,6 +512,12 @@ tr:hover td{background:var(--bg2);}
       </nav>
     </div>
     <div class="sb-section">
+      <div class="sb-section-label">Team</div>
+      <nav class="sb-nav">
+        <a href="#" onclick="return nav('staff',this)"><span class="sb-ico"></span>Staff</a>
+      </nav>
+    </div>
+    <div class="sb-section">
       <div class="sb-section-label">Account</div>
       <nav class="sb-nav">
         <a href="#" onclick="return nav('bizsettings',this)"><span class="sb-ico"> </span>Business Settings</a>
@@ -576,6 +582,11 @@ tr:hover td{background:var(--bg2);}
       </div>
     </div>
     <!-- HOMEPAGE CONTENT -->
+    <div class="page" id="page-staff">
+      <div class="page-header"><div class="page-title">Staff</div><div class="page-sub">Invite staff, choose what they can do, suspend or remove them.</div></div>
+      <iframe id="staffFrame" title="Staff access" style="width:100%;border:0;min-height:900px;"></iframe>
+    </div>
+
     <div class="page" id="page-homepage">
       <div class="page-header"><div class="page-title">Homepage Text</div><div class="page-sub">Edit the hero headline, stats, services, recent events, how-it-works steps, and CTA banner copy shown on the live homepage.</div></div>
       <div class="ws-layout">
@@ -2480,10 +2491,22 @@ function nav(id,el){
     blog:'loadBlogPosts',
     social:'loadSocialPage',
     receptionist:'loadReceptionist',
-    services:'loadServicesPage'
+    services:'loadServicesPage',
+    staff:'loadStaffPage'
   };
   if(loaders[id]&&window[loaders[id]]) window[loaders[id]]();
   return false;
+}
+
+/*  Staff lives in staff-admin.html, shown inside the dashboard  */
+function loadStaffPage(){
+  var f=document.getElementById('staffFrame');
+  f.onload=function(){
+    var body=f.contentDocument.body;
+    var fit=function(){f.style.height=body.scrollHeight+'px';};
+    fit(); new f.contentWindow.ResizeObserver(fit).observe(body);
+  };
+  f.src='staff-admin.html?embed=1';   /* reloaded each visit, so the list is current */
 }
 
 /*  Reviews page loads both boxes: the review list and the sent-email log  */

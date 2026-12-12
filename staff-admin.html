@@ -12,7 +12,7 @@
 </head>
 <body>
 <main class="sf-wrap wide">
-  <p><a href="admin.html">Back to admin</a></p>
+  <p id="back"><a href="admin.html">Back to admin</a></p>
   <p class="sf-msg" id="top" role="alert">Loading...</p>
   <div id="content" hidden>
     <div class="sf-card">
@@ -39,6 +39,7 @@
 <script src="staff-common.js"></script>
 <script>
 var token = null;
+if (location.search.indexOf('embed') !== -1) { el('back').hidden = true; document.body.classList.add('embed'); }
 
 function boxes(container, permissions, chosen) {
   permissions.forEach(function (p) {

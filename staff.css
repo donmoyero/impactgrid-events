@@ -16,3 +16,5 @@
 .sf-msg.bad{color:#c0392b;}
 .sf-person{border-top:1px solid var(--border);padding:14px 0;font-size:14px;line-height:1.6;}
 [hidden]{display:none !important;}
+body.embed{background:transparent;min-height:0;}
+body.embed .sf-wrap{margin:0;padding:0;}
