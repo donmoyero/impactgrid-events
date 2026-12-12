@@ -1,86 +1,53 @@
-# ImpactGrid Events
+# Impact Grid website
 
-> Book. Deliver. Repurpose.
+The website for Impact Grid, an event photography and content team in Manchester: public pages, event galleries, booking, and the admin workstation.
 
-Creator event delivery platform. Upload media once — clients get a cinematic gallery, downloads lock until payment, AI turns content into social posts.
+Plain HTML, CSS and JavaScript with no build step. Hosted on Vercel at www.impactgridgroup.com. The backend is the separate `impactgrid-events-api` repository, on Render.
 
----
+## Pages
 
-## Structure
+| Who it is for | Files |
+|---|---|
+| Visitors | `index.html`, `about.html`, `services.html`, `portfolio.html`, `blog.html`, `social.html`, `book-us.html`, `leave-review.html`, `privacy.html`, `terms.html` |
+| Gallery guests and owners | `event.html` (every gallery), `owner.html` |
+| Clients | `proof.html` (pick photos), `register.html` (campaign registration), `client-dashboard.html` (campaigns) |
+| Account holders | `join.html`, `login.html`, `reset-password.html`, `dashboard.html`, `accounts.html`, `settings.html` |
+| Admin | `admin.html`, `storage-tools.html` |
 
-```
-impactgrid-events/
-│
-├── index.html              ← Public homepage
-├── event.html              ← Public event gallery (shared by all events)
-├── shared.css              ← Design system — all tokens, reset, layout
-├── nav.js                  ← Shared nav + footer injected on every page
-│
-├── auth/
-│   ├── login.html
-│   ├── join.html
-│   └── success.html
-│
-├── dashboard/
-│   ├── admin.html          ← Creator dashboard shell
-│   ├── events-pages.html   ← Dashboard page fragments (events, upload, requests, reviews)
-│   └── events-script.js    ← Firebase + Cloudinary logic
-│
-├── payments/               ← Stripe invoice + checkout (coming)
-├── bookings/               ← Public creator pages + booking flow (coming)
-├── ai/                     ← Recap + carousel generation (coming)
-└── uploads/                ← Upload utilities (coming)
-```
+## Shared files
 
----
+| File | Purpose |
+|---|---|
+| `nav.js` | Navigation and footer |
+| `shared.css`, `premium*.css` | Styling |
+| `supabase-config.js` | Supabase connection (public key) |
+| `ig-db.js` | Database calls, sent through the API |
+| `plan-config.js` | Limits for each account plan |
+| `consent.js` | Cookie consent |
+| `christmas.js` | Seasonal decorations |
+| `theme-init.js` | Light and dark theme |
 
-## Rules
+## Where data lives
 
-| File | Purpose | Edit? |
-|------|---------|-------|
-| `shared.css` | Design tokens, reset, nav, layout, typography, buttons, cards | Only for system-wide changes |
-| `nav.js` | Shared nav + footer injection | Only for nav link changes |
-| `event.html` | Public gallery — one file handles all events via query params | Yes |
-| `dashboard/admin.html` | Creator dashboard shell | Yes |
-| `dashboard/events-script.js` | Firebase + Cloudinary logic | Yes |
+- **Logins and business data:** Supabase. Its row-level security rules decide what each user can see.
+- **Events and galleries:** Firebase Firestore, reached only through the API.
+- **Images:** Cloudinary. **Videos:** Google Drive links.
 
-**Do not** override `shared.css` tokens in page-level styles. Use page-specific `<style>` blocks for layout only.
+Payments are handled by invoice. There is no online card payment.
 
----
+The Supabase key in `supabase-config.js` is the public "anon" key. Never put a service key or any other secret in this repository.
 
-## Tech Stack
-
-| Layer | System |
-|-------|--------|
-| Frontend | Vanilla HTML / CSS / JS |
-| Database | Firebase Firestore |
-| Media | Cloudinary (preview + full-res) |
-| Auth | Supabase |
-| Payments | Stripe (coming) |
-| API | Node.js on Render |
-| Hosting | Static |
-
----
-
-## Media Architecture
+## Deploy
 
 ```
-Cloudinary folders:
-/events/{eventId}/preview/    ← compressed 1400px, public
-/events/{eventId}/full/       ← original quality, protected
-
-Download logic:
-if (userHasPaid) → serve full/
-else              → serve preview/
+git push origin main
+vercel --prod
 ```
 
-No watermarks. Preview-only until payment. Cleaner and more premium.
+Pushing alone does not update the live site.
 
----
+To undo the last change: `git revert --no-edit HEAD`, then run the two commands above.
 
-## Phases
+## Image sitemap
 
-- [x] Phase 1 — Gallery delivery + admin (live)
-- [ ] Phase 2 — Auth + locked downloads + Stripe invoicing
-- [ ] Phase 3 — Booking system + creator public pages
-- [ ] Phase 4 — AI content engine (recaps, carousels, captions)
+After adding portfolio photos, run `node scripts/generate-image-sitemap.js`, then commit and push `sitemap.xml`.
