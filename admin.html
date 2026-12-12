@@ -4402,9 +4402,10 @@ var VT = (function(){
      exactly which fields this form has and can give relevant insights. */
   async function _fetchAIInsights(campaignName, summary){
     try{
+      var authH = await _adminAuthHeader();
       var res = await fetch(EVENTS_API + '/api/voucher-insights', {
         method: 'POST',
-        headers: { 'Content-Type':'application/json' },
+        headers: Object.assign({ 'Content-Type':'application/json' }, authH),
         body: JSON.stringify({ campaign_name: campaignName, summary: summary })
       });
       if(!res.ok) return null;
