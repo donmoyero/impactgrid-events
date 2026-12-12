@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<script src="theme-init.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Staff dashboard - Impact Grid</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="staff.css">
+</head>
+<body>
+<main class="sf-wrap dash">
+  <p class="sf-msg" id="top" role="alert">Loading...</p>
+  <div id="app" hidden>
+    <div class="sf-top">
+      <h1 id="hello"></h1>
+      <div><a class="sf-btn" href="staff.html" style="display:inline-block;text-decoration:none;margin:0 8px 0 0;">Staff home</a><button class="sf-btn" id="out" type="button" style="margin:0;">Sign out</button></div>
+    </div>
+    <div class="sf-tabs" id="tabs"></div>
+    <div id="view"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="supabase-config.js"></script>
+<script src="staff-common.js"></script>
+<script>
+var CLOUD = 'dr7wqaqbm', PRESET = 'impactgrid_photos', MAX_MB = 25;
+var token = null, me = null, tab = null, messages = [];
+
+function can(p) { return me.permissions.indexOf(p) !== -1; }
+function guard(button, status, run) {
+  return async function () {
+    button.disabled = true;
+    try { await run(); } catch (e) { say(status, e.message, true); }
+    button.disabled = false;
+  };
+}
+
+/* ---- composer: used for a new submission and for sending changes again ---- */
+function composer(kind, existing, onSent) {
+  var items = existing ? existing.items.map(function (i) { return { url: i.url, name: i.name }; }) : [];
+  var title = h('input', { type: 'text', maxlength: '120', value: existing ? existing.title : '' });
+  var note = h('textarea', { maxlength: '1500' }); note.value = existing ? existing.note : '';
+  var chips = h('div', { className: 'sf-items' });
+  var links = h('textarea', { placeholder: 'One Google Drive link per line' });
+  if (kind === 'video' && existing) links.value = existing.items.map(function (i) { return i.url; }).join('\n');
+  var picker = h('input', { type: 'file', accept: 'image/*', multiple: 'multiple' });
+  var msg = h('p', { className: 'sf-msg', role: 'alert' });
+  var send = h('button', { className: 'sf-btn main', type: 'button' }, existing ? 'Send again' : 'Send to admin');
+  var mid = 'm' + Math.random().toString(36).slice(2); msg.id = mid;
+
+  function paint() {
+    chips.textContent = '';
+    items.forEach(function (it, n) {
+      var chip = h('span', { className: 'sf-chip' }, it.file ? h('span', { className: 'sf-file' }, it.name) : h('img', { src: safeUrl(thumbUrl(it.url)), alt: it.name || 'Photo' }),
+        h('button', { type: 'button', title: 'Remove', onclick: function () { items.splice(n, 1); paint(); } }, 'X'));
+      chips.appendChild(chip);
+    });
+  }
+  picker.onchange = function () {
+    Array.prototype.forEach.call(picker.files, function (f) {
+      if (!/^image\//.test(f.type)) return say(mid, f.name + ' is not a photo.', true);
+      if (f.size > MAX_MB * 1048576) return say(mid, f.name + ' is bigger than ' + MAX_MB + ' MB.', true);
+      items.push({ file: f, name: f.name });
+    });
+    picker.value = ''; paint();
+  };
+
+  async function upload(it) {
+    var fd = new FormData();
+    fd.append('file', it.file); fd.append('upload_preset', PRESET); fd.append('folder', 'impactgrid/staff-submissions');
+    var res = await fetch('https://api.cloudinary.com/v1_1/' + CLOUD + '/image/upload', { method: 'POST', body: fd });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok || !data.secure_url) throw new Error('Could not upload ' + it.name + '. Check your connection and press Send again.');
+    it.url = data.secure_url; delete it.file;     /* kept, so a retry does not upload it twice */
+  }
+
+  send.onclick = guard(send, mid, async function () {
+    var body = { kind: kind, title: title.value.trim(), note: note.value.trim() };
+    if (!body.title) throw new Error('Give this submission a title.');
+    if (kind === 'photo') {
+      if (!items.length) throw new Error('Add at least one photo.');
+      var todo = items.filter(function (i) { return i.file; });
+      for (var n = 0; n < todo.length; n++) { say(mid, 'Uploading photo ' + (n + 1) + ' of ' + todo.length + '...'); await upload(todo[n]); }
+      body.items = items.map(function (i) { return { url: i.url, name: i.name }; });
+    } else {
+      body.items = links.value.split(/\s+/).filter(Boolean).map(function (u) { return { url: u }; });
+      if (!body.items.length) throw new Error('Paste at least one video link.');
+    }
+    say(mid, 'Sending...');
+    if (existing) await staffApi('/staff/submissions/' + existing.id + '/resubmit', body, token);
+    else await staffApi('/staff/submissions', body, token);
+    onSent();
+  });
+
+  var box = h('div', null,
+    h('label', null, 'Title'), title,
+    h('label', null, 'Note for admin (optional)'), note,
+    kind === 'photo' ? h('div', null, h('label', null, 'Photos'), picker, h('p', { className: 'sf-hint' }, 'Photos up to ' + MAX_MB + ' MB each. They upload when you press Send.'), chips)
+                     : h('div', null, h('label', null, 'Google Drive video links'), links, h('p', { className: 'sf-hint' }, 'In Drive, open the video, click Share, choose Anyone with the link, then copy the link.')),
+    send, msg);
+  paint();
+  return box;
+}
+
+/* ---- tabs ---- */
+function tabList() {
+  var t = [];
+  if (can('upload_photos')) t.push(['photos', 'Send photos']);
+  if (can('submit_video_links')) t.push(['videos', 'Send video links']);
+  if (can('view_own_submissions')) t.push(['mine', 'My submissions']);
+  t.push(['mail', 'Messages']); t.push(['account', 'My account']);
+  return t;
+}
+function drawTabs() {
+  var box = el('tabs'); box.textContent = '';
+  tabList().forEach(function (t) {
+    var unread = t[0] === 'mail' ? messages.filter(function (m) { return m.from_admin && !m.read_at; }).length : 0;
+    box.appendChild(h('button', { className: 'sf-tab' + (tab === t[0] ? ' on' : ''), type: 'button', onclick: function () { go(t[0]); } }, t[1], unread ? h('span', { className: 'sf-count' }, unread) : null));
+  });
+}
+async function go(name) {
+  tab = name; drawTabs();
+  var v = el('view'); v.textContent = '';
+  say('top', '');
+  try {
+    if (name === 'photos') v.appendChild(h('div', { className: 'sf-card' }, h('h2', null, 'Send photos to admin'), composer('photo', null, function () { go(can('view_own_submissions') ? 'mine' : 'photos'); })));
+    else if (name === 'videos') v.appendChild(h('div', { className: 'sf-card' }, h('h2', null, 'Send video links to admin'), composer('video', null, function () { go(can('view_own_submissions') ? 'mine' : 'videos'); })));
+    else if (name === 'mine') await drawMine(v);
+    else if (name === 'mail') await drawMail(v);
+    else drawAccount(v);
+  } catch (e) { say('top', e.message, true); }
+}
+
+/* ---- my submissions ---- */
+async function drawMine(v) {
+  var r = await staffApi('/staff/submissions', null, token);
+  var card = h('div', { className: 'sf-card' }, h('h2', null, 'My submissions'));
+  if (!r.submissions.length) card.appendChild(h('p', { className: 'sf-sub' }, 'Nothing sent yet.'));
+  r.submissions.forEach(function (s) {
+    var box = h('div', { className: 'sf-sub-card' },
+      h('div', { className: 'sf-sub-head' }, h('strong', null, s.title), statusBadge(s.status)),
+      h('div', { className: 'sf-meta' }, (s.kind === 'photo' ? 'Photos' : 'Video links') + ' | sent ' + fmtDate(s.created_at) + ' | ' + s.items.length + (s.items.length === 1 ? ' item' : ' items')),
+      s.note ? h('div', { className: 'sf-note' }, s.note) : null,
+      submissionItems(s),
+      s.admin_note ? h('div', { className: 'sf-note admin' }, 'Admin: ' + s.admin_note) : null);
+    if (s.status === 'changes') {
+      var holder = h('div');
+      box.appendChild(h('button', { className: 'sf-btn main', type: 'button', onclick: function () {
+        holder.textContent = ''; holder.appendChild(composer(s.kind, s, function () { go('mine'); }));
+      } }, 'Make changes and send again'));
+      box.appendChild(holder);
+    }
+    card.appendChild(box);
+  });
+  v.appendChild(card);
+}
+
+/* ---- messages ---- */
+async function drawMail(v) {
+  messages = (await staffApi('/staff/messages', null, token)).messages; drawTabs();
+  var subject = h('input', { type: 'text', maxlength: '140' }), body = h('textarea', { maxlength: '5000' });
+  var mid = 'mailmsg'; var msg = h('p', { className: 'sf-msg', id: mid, role: 'alert' });
+  var send = h('button', { className: 'sf-btn main', type: 'button' }, 'Send message');
+  send.onclick = guard(send, mid, async function () {
+    await staffApi('/staff/messages', { subject: subject.value.trim(), body: body.value.trim() }, token);
+    go('mail');
+  });
+  v.appendChild(h('div', { className: 'sf-card' }, h('h2', null, 'New message to admin'), h('label', null, 'Subject'), subject, h('label', null, 'Message'), body, send, msg));
+  var list = h('div', { className: 'sf-card' }, h('h2', null, 'Your messages'));
+  if (!messages.length) list.appendChild(h('p', { className: 'sf-sub' }, 'No messages yet.'));
+  messages.forEach(function (m) {
+    var unread = m.from_admin && !m.read_at;
+    var text = h('div', { className: 'sf-mail-body' }, m.body); text.hidden = true;
+    var row = h('div', { className: 'sf-mail' + (unread ? ' unread' : '') },
+      h('div', { className: 'sf-mail-subject' }, m.subject),
+      h('div', { className: 'sf-meta' }, (m.from_admin ? 'From admin' : 'You sent') + ' | ' + fmtDate(m.created_at)), text);
+    row.onclick = function () {
+      text.hidden = !text.hidden;
+      if (unread && !text.hidden) {
+        unread = false; row.classList.remove('unread'); m.read_at = new Date().toISOString(); drawTabs();
+        staffApi('/staff/messages/' + m.id + '/read', {}, token).catch(function () {});
+      }
+    };
+    list.appendChild(row);
+  });
+  v.appendChild(list);
+}
+
+/* ---- account ---- */
+function drawAccount(v) {
+  var cur = h('input', { type: 'password', autocomplete: 'current-password' });
+  var pw = h('input', { type: 'password', autocomplete: 'new-password' });
+  var cf = h('input', { type: 'password', autocomplete: 'new-password' });
+  var msg = h('p', { className: 'sf-msg', id: 'pwmsg', role: 'alert' });
+  var save = h('button', { className: 'sf-btn main', type: 'button' }, 'Save password');
+  save.onclick = guard(save, 'pwmsg', async function () {
+    say('pwmsg', 'Saving...');
+    await staffApi('/staff/password', { current: cur.value, password: pw.value, confirm: cf.value }, token);
+    cur.value = pw.value = cf.value = ''; say('pwmsg', 'Password changed.');
+  });
+  v.appendChild(h('div', { className: 'sf-card' }, h('h2', null, 'My account'),
+    h('p', { className: 'sf-sub' }, me.fullName + ' | ' + me.email),
+    h('label', null, 'Current password'), cur, h('label', null, 'New password'), pw, h('label', null, 'Confirm new password'), cf,
+    h('p', { className: 'sf-hint' }, 'At least 10 characters.'), save, msg));
+}
+
+el('out').addEventListener('click', async function () { await getSupabase().auth.signOut(); location.replace('staff.html'); });
+(async function () {
+  token = await sessionToken();
+  if (!token) return location.replace('staff.html');
+  try {
+    me = await staffApi('/staff/me', null, token);
+    el('hello').textContent = 'Hello, ' + me.fullName;
+    try { messages = (await staffApi('/staff/messages', null, token)).messages; } catch (e) { messages = []; }
+    el('app').hidden = false; say('top', '');
+    go(tabList()[0][0]);
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) return location.replace('staff.html');
+    say('top', e.message, true);
+  }
+})();
+</script>
+</body>
+</html>

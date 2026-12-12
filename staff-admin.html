@@ -14,7 +14,12 @@
 <main class="sf-wrap wide">
   <p id="back"><a href="admin.html">Back to admin</a></p>
   <p class="sf-msg" id="top" role="alert">Loading...</p>
+  <div id="work" hidden></div>
   <div id="content" hidden>
+    <div class="sf-card" id="inboxCard">
+      <h2>Review inbox</h2>
+      <div id="inbox"></div>
+    </div>
     <div class="sf-card">
       <h1>Invite staff</h1>
       <p class="sf-sub">They get an email with a link to choose their password. The link lasts 72 hours.</p>
@@ -39,6 +44,7 @@
 <script src="staff-common.js"></script>
 <script>
 var token = null;
+PERMISSION_LABELS.view_own_submissions = 'See their own submissions';   /* admin wording */
 if (location.search.indexOf('embed') !== -1) { el('back').hidden = true; document.body.classList.add('embed'); }
 
 function boxes(container, permissions, chosen) {
@@ -58,20 +64,25 @@ function button(text, run) {
   };
   return b;
 }
-function date(v) { return v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'never'; }
+function date(v) { return fmtDate(v); }
 
 async function load() {
   var r = await staffApi('/staff/admin/list', null, token);
+  await loadInbox();
   if (!el('checks').children.length) boxes(el('checks'), r.permissions, r.permissions);
   el('list').textContent = r.staff.length ? '' : 'No staff yet.';
   r.staff.forEach(function (s) {
     var row = document.createElement('div'); row.className = 'sf-person';
     var head = document.createElement('strong'); head.textContent = s.full_name + ' (' + s.status + ')';
+    if (s.waiting) head.appendChild(h('span', { className: 'sf-count', title: 'Waiting for review' }, s.waiting));
+    if (s.unread) head.appendChild(h('span', { className: 'sf-count', title: 'Unread messages' }, s.unread + ' msg'));
     var info = document.createElement('div');
     info.textContent = s.email + ' | ' + (s.status === 'invited' ? 'link expires ' + date(s.invite_expires_at) : 'last seen ' + date(s.last_seen_at));
     var perms = document.createElement('div'); perms.className = 'sf-checks'; boxes(perms, r.permissions, s.permissions);
     var change = function (action) { return staffApi('/staff/admin/change', { id: s.id, action: action, permissions: checked(perms) }, token); };
-    row.append(head, info, perms, button('Save permissions', function () { return change('permissions'); }));
+    row.append(head, info, perms)
+    if (s.status === 'active' || s.status === 'suspended') row.append(h('button', { className: 'sf-btn main', type: 'button', onclick: function () { openWork(s.id); } }, 'Open workstation'));
+    row.append(button('Save permissions', function () { return change('permissions'); }));
     if (s.status === 'invited') row.append(button('Send new link', function () { return staffApi('/staff/admin/invite', { email: s.email, fullName: s.full_name, permissions: checked(perms) }, token); }));
     if (s.status === 'active') row.append(button('Suspend', function () { return change('suspend'); }));
     if (s.status === 'suspended') row.append(button('Reactivate', function () { return change('reactivate'); }));
@@ -81,6 +92,20 @@ async function load() {
     }));
     el('list').appendChild(row);
   });
+}
+
+/* ---- review inbox: everything waiting for a decision ---- */
+async function loadInbox() {
+  var box = el('inbox');
+  try {
+    var r = await staffApi('/staff/admin/inbox', null, token);
+    box.textContent = r.submissions.length ? '' : 'Nothing is waiting for review.';
+    r.submissions.forEach(function (sub) {
+      box.appendChild(h('div', { className: 'sf-sub-card' },
+        h('div', { className: 'sf-sub-head' }, h('strong', null, sub.title + ' - ' + sub.staff_name), h('button', { className: 'sf-btn', type: 'button', style: 'margin:0', onclick: function () { openWork(sub.staff_id); } }, 'Open workstation')),
+        h('div', { className: 'sf-meta' }, (sub.kind === 'photo' ? 'Photos' : 'Video links') + ' | sent ' + fmtDate(sub.created_at) + ' | ' + sub.items.length + ' items')));
+    });
+  } catch (e) { box.textContent = 'The review inbox could not load. Run docs/staff-work.sql in Supabase if you have not yet.'; }
 }
 
 el('form').addEventListener('submit', async function (ev) {
@@ -100,5 +125,6 @@ el('form').addEventListener('submit', async function (ev) {
   catch (e) { say('top', e.status === 403 ? 'Only the admin can open this page.' : e.message, true); }
 })();
 </script>
+<script src="staff-workstation.js"></script>
 </body>
 </html>

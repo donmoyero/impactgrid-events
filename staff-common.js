@@ -1,9 +1,27 @@
 /* Shared helpers for the staff pages. */
 var STAFF_API = 'https://impactgrid-events-api.onrender.com/api';
-var PERMISSION_LABELS = { upload_photos: 'Upload photos', submit_video_links: 'Submit video links', view_own_submissions: 'See their own submissions' };
+var PERMISSION_LABELS = { upload_photos: 'Upload photos', submit_video_links: 'Submit video links', view_own_submissions: 'See your submissions' };
+var STATUS_LABELS = { pending: 'Waiting for review', approved: 'Approved', rejected: 'Rejected', changes: 'Changes requested' };
 
 function el(id) { return document.getElementById(id); }
 function say(id, text, bad) { var m = el(id); m.textContent = text || ''; m.className = 'sf-msg' + (bad ? ' bad' : ''); }
+
+/* Tiny DOM builder: h('div', {className:'x', onclick:fn}, 'text', childNode). Text is always inserted as text. */
+function h(tag, props) {
+  var node = document.createElement(tag);
+  Object.keys(props || {}).forEach(function (k) {
+    if (k === 'className') node.className = props[k];
+    else if (k.indexOf('on') === 0) node[k] = props[k];
+    else if (props[k] !== false && props[k] != null) node.setAttribute(k, props[k]);
+  });
+  for (var i = 2; i < arguments.length; i++) {
+    var c = arguments[i];
+    if (c == null || c === false) continue;
+    node.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  }
+  return node;
+}
+function fmtDate(v) { return v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'never'; }
 
 async function staffApi(path, body, token) {
   var headers = {};
@@ -21,3 +39,22 @@ async function sessionToken() {
   var r = await getSupabase().auth.getSession();
   return r.data && r.data.session ? r.data.session.access_token : null;
 }
+
+/* Only ever put our own Cloudinary or Drive links into a page. */
+function safeUrl(u) { return /^https:\/\/(res\.cloudinary\.com|drive\.google\.com)\//.test(String(u || '')) ? u : '#'; }
+function thumbUrl(u) { return String(u).replace('/image/upload/', '/image/upload/c_fill,w_220,h_220,q_auto/'); }
+
+/* The photos or video links inside one submission. */
+function submissionItems(sub) {
+  var box = h('div', { className: 'sf-items' });
+  (sub.items || []).forEach(function (it) {
+    if (sub.kind === 'photo') {
+      box.appendChild(h('a', { href: safeUrl(it.url), target: '_blank', rel: 'noopener', title: it.name || 'Open photo' },
+        h('img', { src: safeUrl(thumbUrl(it.url)), alt: it.name || 'Photo', loading: 'lazy' })));
+    } else {
+      box.appendChild(h('a', { className: 'sf-link', href: safeUrl(it.url), target: '_blank', rel: 'noopener' }, it.name || 'Open video in Drive'));
+    }
+  });
+  return box;
+}
+function statusBadge(status) { return h('span', { className: 'sf-badge ' + status }, STATUS_LABELS[status] || status); }
