@@ -68,7 +68,6 @@ label{display:block;font-size:14px;margin-bottom:16px;}
 <div class="shell">
   <header class="top">
     <a href="index.html">&larr; Back</a>
-    <a href="join.html">Create account</a>
   </header>
 
   <main>
@@ -104,7 +103,6 @@ label{display:block;font-size:14px;margin-bottom:16px;}
 
       <p class="err" id="alertBox" role="alert" style="display:none"></p>
 
-      <p class="foot">New to Impact Grid? <a href="join.html">Create account</a></p>
     </div>
   </main>
 </div>
@@ -137,19 +135,7 @@ function isAdminUser(user) {
   return !!(user && user.email && user.email.toLowerCase() === adminEmail);
 }
 
-/* Ask the server to give a brand-new photographer account its role. Best effort, never blocks for long. */
-function onboard(session) {
-  if (!session || isAdminUser(session.user)) return Promise.resolve();
-  var call = fetch(EVENTS_API + '/api/photographer-onboard', {
-    method: 'POST',
-    headers: { 'Authorization': 'Bearer ' + session.access_token }
-  }).catch(function(){});
-  var wait = new Promise(function(res){ setTimeout(res, 8000); });
-  return Promise.race([call, wait]);
-}
-
 async function finishLogin(session) {
-  await onboard(session);
   window.location.href = isAdminUser(session.user) ? 'admin.html' : 'dashboard.html';
 }
 
