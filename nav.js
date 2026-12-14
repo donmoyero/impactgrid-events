@@ -257,7 +257,7 @@
             '<div class="u-drop" id="uDrop">' +
               '<div class="dd-email" id="userEmail"></div>' +
               '<div class="dd-div"></div>' +
-              '<a href="dashboard.html" id="ddDashLink">My Dashboard</a>' +
+              '<a href="staff-dashboard.html" id="ddDashLink">My Dashboard</a>' +
               '<div class="dd-div"></div>' +
               '<button onclick="igSignOut()">Sign out</button>' +
             '</div>' +
@@ -293,7 +293,7 @@
           '</div>' +
           /* Logged-in state — admin only */
           '<div class="mob-in" id="mobIn">' +
-            '<a href="dashboard.html" id="mobDashCta" class="mob-adash" onclick="closeSidebar()">My Dashboard →</a>' +
+            '<a href="staff-dashboard.html" id="mobDashCta" class="mob-adash" onclick="closeSidebar()">My Dashboard →</a>' +
             '<button class="mob-asignout" onclick="igSignOut()">Sign out</button>' +
           '</div>' +
         '</div>' +
@@ -647,13 +647,13 @@
   /* ─────────────────────────────────────────
      SET DASHBOARD LINKS BY ROLE
      Called after profile loads — updates all Dashboard hrefs
-     so admins go to admin.html, everyone else to dashboard.html
+     so admins go to admin.html, everyone else to the staff dashboard
   ───────────────────────────────────────── */
   function _setDashboardLinks(role) {
     /* Admin → Admin Panel. Everyone else → their own dashboard.
        (UI routing only; admin.html and the admin API enforce access themselves.) */
     var isAdminUser = (role === 'admin');
-    var href  = isAdminUser ? 'admin.html'      : 'dashboard.html';
+    var href  = isAdminUser ? 'admin.html'      : 'staff-dashboard.html';
     var label = isAdminUser ? 'Admin Panel'     : 'My Dashboard';
 
     var ddLink = document.getElementById('ddDashLink');
