@@ -79,6 +79,30 @@
           text:'#2a1408', text2:'#8a4a24', text3:'#b98a6a', accent:'#e8552d', accent2:'#f0703f', onAccent:'#ffffff' },
       f:{ head:"'Nunito',sans-serif", headWeight:900, headStyle:'normal', headCase:'none', headTrack:'0', body:"'Nunito',sans-serif", label:F_MONO },
       s:{ gap:8, radius:14, wrap:1300 }
+    },
+    {
+      id:'noir', label:'Noir', tagline:'Pure black · fine serif', mode:'dark',
+      c:{ bg:'#000000', bg2:'#0c0c0c', card:'#111111', border:'#222222', border2:'#383838', text:'#ffffff', text2:'#b5b5b5', text3:'#777777', accent:'#ffffff', accent2:'#e2e2e2', onAccent:'#000000' },
+      f:{ head:F_SERIF, headWeight:300, headStyle:'normal', headCase:'none', headTrack:'.04em', body:F_SANS, label:F_MONO },
+      s:{ gap:6, radius:0, wrap:1500 }
+    },
+    {
+      id:'linen', label:'Linen', tagline:'Soft stone · gallery caps', mode:'light',
+      c:{ bg:'#ece7df', bg2:'#e3ddd2', card:'#f8f5ef', border:'#d6cec0', border2:'#bcb2a0', text:'#2c2924', text2:'#5f594f', text3:'#918a7e', accent:'#6b5d4a', accent2:'#80705a', onAccent:'#ffffff' },
+      f:{ head:"'Italiana',serif", headWeight:400, headStyle:'normal', headCase:'uppercase', headTrack:'.12em', body:F_SANS, label:F_MONO },
+      s:{ gap:14, radius:0, wrap:1200 }
+    },
+    {
+      id:'forest', label:'Forest', tagline:'Deep green · cream serif', mode:'dark',
+      c:{ bg:'#0f1a15', bg2:'#16251e', card:'#1b2d24', border:'#27402f', border2:'#3a5a46', text:'#f1ecdd', text2:'#b7c0ae', text3:'#7d8b79', accent:'#cdb98a', accent2:'#dcc99b', onAccent:'#10190f' },
+      f:{ head:F_SERIF, headWeight:500, headStyle:'normal', headCase:'none', headTrack:'.01em', body:F_SANS, label:F_MONO },
+      s:{ gap:8, radius:6, wrap:1300 }
+    },
+    {
+      id:'blush', label:'Blush', tagline:'Rose · soft and romantic', mode:'light',
+      c:{ bg:'#fbf1f0', bg2:'#f6e3e1', card:'#fffafa', border:'#efd6d4', border2:'#e0b9b7', text:'#3a2224', text2:'#7a5457', text3:'#ab888a', accent:'#a9535f', accent2:'#bd6974', onAccent:'#ffffff' },
+      f:{ head:F_SERIF, headWeight:500, headStyle:'normal', headCase:'none', headTrack:'.01em', body:F_SANS, label:F_MONO },
+      s:{ gap:10, radius:10, wrap:1250 }
     }
   ];
 
