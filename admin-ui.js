@@ -86,3 +86,26 @@
     if(ico) ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ICONS[key] || grid) + '"/></svg>';
   });
 })();
+
+/* Design tab and "Edit Design" open the Templates page; the other tabs work as before. */
+(function(){
+  var original = window.mgSwitchTab;
+  if(!original) return;
+  window.mgSwitchTab = function(tab){
+    if(tab === 'design' && window._mgEventId){
+      location.href = 'templates.html?event=' + encodeURIComponent(window._mgEventId);
+      return;
+    }
+    return original.apply(this, arguments);
+  };
+
+  /* manage-gallery tabs as one tidy bar */
+  var first = document.getElementById('mg-tab-overview');
+  if(first) first.parentNode.classList.add('ig-tabs');
+  var s = document.createElement('style');
+  s.textContent = 'body .ig-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:5px;background:var(--bg2);border:1px solid var(--border);border-radius:14px}'
+    + 'body .ig-tabs .mg-tab{flex:1 0 auto;justify-content:center;border:0;background:none;padding:10px 16px;font-size:13px;color:var(--text2)}'
+    + 'body .ig-tabs .mg-tab:hover{background:var(--card);color:var(--text)}'
+    + 'body .ig-tabs .mg-tab.active{background:var(--text);color:var(--card)}';
+  document.head.appendChild(s);
+})();

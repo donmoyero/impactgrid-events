@@ -7,7 +7,7 @@
 <title>Gallery Templates · ImpactGrid Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;500&family=DM+Sans:wght@400;600;700&family=Italiana&family=Syne:wght@800&family=Nunito:wght@900&family=Bebas+Neue&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f6f4;--card:#fff;--line:#e3e3de;--text:#161616;--dim:#6d6d68}
+:root{--bg:#fafafa;--card:#fff;--line:#e3e3de;--text:#161616;--dim:#6d6d68}
 @media(prefers-color-scheme:dark){:root{--bg:#101010;--card:#191919;--line:#2c2c2c;--text:#f1f1ee;--dim:#98988f}}
 *{box-sizing:border-box;margin:0}
 body{font:14px 'DM Sans',sans-serif;background:var(--bg);color:var(--text)}
@@ -15,9 +15,9 @@ header{display:flex;gap:12px;align-items:center;padding:12px 18px;border-bottom:
 header h1{font-size:17px;margin-right:auto}
 a{color:inherit}
 main{display:grid;grid-template-columns:270px 360px 1fr;height:calc(100vh - 58px)}
-section{overflow:auto;padding:14px;border-right:1px solid var(--line)}
+section{overflow:auto;padding:18px;border-right:1px solid var(--line)}
 h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:6px 0 10px}
-input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 button{cursor:pointer;font-weight:600}
 button.primary{background:var(--text);color:var(--bg)}
 button:disabled{opacity:.4;cursor:default}
@@ -25,7 +25,9 @@ button:disabled{opacity:.4;cursor:default}
 .ev{display:flex;gap:9px;align-items:center;padding:9px;border-radius:9px;cursor:pointer}
 .ev.on{background:var(--card);box-shadow:0 0 0 1px var(--text)}
 .ev small{display:block;color:var(--dim)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.tpl{border-radius:14px}.tpl:hover{transform:translateY(-2px)}
+header h1{font-weight:700;letter-spacing:-.02em}
 .tpl{padding:0;overflow:hidden;text-align:left}
 .tpl.on{box-shadow:0 0 0 2px var(--text)}
 .thumb{height:100px;padding:9px;display:flex;flex-direction:column;gap:6px}
@@ -62,6 +64,7 @@ iframe.phone{width:390px;margin:auto}
     <label>Transition<select id="transition_style"></select></label>
     <label>Background type<select id="background_type"><option value="color">Colour</option><option value="image">Image URL</option></select></label>
     <label>Background<input id="background_value"></label>
+    <label>Upload background image<input id="upload" type="file" accept="image/*"></label>
     <button id="apply" class="primary wide" disabled>Apply to selected</button>
     <button id="def" class="wide">Set as studio default</button>
   </section>
@@ -82,7 +85,9 @@ iframe.phone{width:390px;margin:auto}
     ['Original','','grid','fade'], ['Wedding Classic','classic','masonry','fade'],
     ['Fine Art','airy','justified','fade'], ['Magazine','editorial','collage','slide'],
     ['Premiere','cinematic','justified','zoom'], ['After Dark','midnight','masonry','zoom'],
-    ['Party','vibrant','grid','slide'], ['Reel','cinematic','filmstrip','slide']
+    ['Party','vibrant','grid','slide'], ['Reel','cinematic','filmstrip','slide'],
+    ['Noir','noir','justified','fade'], ['Linen','linen','masonry','fade'],
+    ['Forest','forest','collage','zoom'], ['Blush','blush','masonry','slide']
   ];
   var events = [], picked = new Set(), current = null, fallback = STOCK, db;
 
@@ -155,6 +160,19 @@ iframe.phone{width:390px;margin:auto}
       mark(); send();
     });
   });
+  $('upload').onchange=async function(){
+    var file=this.files[0]; if(!file) return;
+    say('Uploading…');
+    try{
+      var fd=new FormData();
+      fd.append('file',file); fd.append('upload_preset','impactgrid_photos'); fd.append('folder','impactgrid/gallery-design');
+      var r=await fetch('https://api.cloudinary.com/v1_1/dr7wqaqbm/image/upload',{method:'POST',body:fd});
+      if(!r.ok) throw new Error('status '+r.status);
+      var url=(await r.json()).secure_url;
+      $('background_type').value='image'; $('background_value').value=url; send(); say('Uploaded');
+    }catch(e){ say('Upload failed: '+e.message); }
+    this.value='';
+  };
   $('search').oninput=render;
   $('all').onclick=function(){ shown().forEach(function(e){ picked.add(e.id); }); count(); render(); };
   $('device').onclick=function(){
@@ -190,6 +208,9 @@ iframe.phone{width:390px;margin:auto}
         .sort(function(a,b){ return String(a.name||'').localeCompare(String(b.name||'')); });
       if(res[1].exists) fallback=Object.assign({},STOCK,res[1].data());
       fill(fallback); render();
+      var wanted=new URLSearchParams(location.search).get('event');
+      var match=events.find(function(e){ return e.id===wanted; });
+      if(match) open(match);
     }catch(e){
       $('events').textContent = (e.status===401||e.status===403) ? 'Log in to admin first, then reload this page.' : 'Could not load events: '+e.message;
     }
