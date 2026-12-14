@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gallery Templates · ImpactGrid Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;500&family=DM+Sans:wght@400;600;700&family=Italiana&family=Syne:wght@800&family=Nunito:wght@900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--line:#e3e3de;--text:#161616;--dim:#6d6d68}
+@media(prefers-color-scheme:dark){:root{--bg:#101010;--card:#191919;--line:#2c2c2c;--text:#f1f1ee;--dim:#98988f}}
+*{box-sizing:border-box;margin:0}
+body{font:14px 'DM Sans',sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin-right:auto}
+a{color:inherit}
+main{display:grid;grid-template-columns:270px 360px 1fr;height:calc(100vh - 58px)}
+section{overflow:auto;padding:14px;border-right:1px solid var(--line)}
+h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:6px 0 10px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--text);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+.wide{width:100%;margin-bottom:8px}
+.ev{display:flex;gap:9px;align-items:center;padding:9px;border-radius:9px;cursor:pointer}
+.ev.on{background:var(--card);box-shadow:0 0 0 1px var(--text)}
+.ev small{display:block;color:var(--dim)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.tpl{padding:0;overflow:hidden;text-align:left}
+.tpl.on{box-shadow:0 0 0 2px var(--text)}
+.thumb{height:100px;padding:9px;display:flex;flex-direction:column;gap:6px}
+.thumb b{font-size:15px}
+.thumb div{flex:1;display:grid;gap:3px;grid-template-columns:repeat(3,1fr)}
+.thumb i{background:currentColor;opacity:.22}
+.tpl span{display:block;padding:8px 10px}
+label{display:block;font-size:12px;color:var(--dim);margin-bottom:10px}
+label>*{display:block;width:100%;margin-top:4px;color:var(--text)}
+.preview{display:flex;flex-direction:column;padding:14px;min-width:0}
+iframe{flex:1;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+iframe.phone{width:390px;margin:auto}
+#msg{color:var(--dim)}
+@media(max-width:1000px){main{grid-template-columns:1fr;height:auto}section{max-height:70vh}.preview{height:80vh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Gallery Templates</h1><span id="msg"></span>
+  <button id="device">Phone view</button><a href="admin.html">Back to admin</a>
+</header>
+<main>
+  <section>
+    <h2>Events</h2>
+    <input id="search" class="wide" placeholder="Search events">
+    <button id="all" class="wide">Select all shown</button>
+    <div id="events">Loading…</div>
+  </section>
+  <section>
+    <h2>Templates</h2><div id="tpls" class="grid"></div>
+    <h2>Edit design</h2>
+    <label>Look<select id="look_id"></select></label>
+    <label>Layout<select id="layout_style"></select></label>
+    <label>Transition<select id="transition_style"></select></label>
+    <label>Background type<select id="background_type"><option value="color">Colour</option><option value="image">Image URL</option></select></label>
+    <label>Background<input id="background_value"></label>
+    <button id="apply" class="primary wide" disabled>Apply to selected</button>
+    <button id="def" class="wide">Set as studio default</button>
+  </section>
+  <div class="preview"><h2 id="pvName">Preview: pick an event</h2><iframe id="frame" title="Gallery preview"></iframe></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="supabase-config.js"></script>
+<script src="ig-db.js?v=20261113"></script>
+<script src="gallery-looks.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var FIELDS = ['look_id','layout_style','transition_style','background_type','background_value'];
+  var STOCK = {look_id:'',layout_style:'grid',transition_style:'fade',background_type:'color',background_value:'#0f1020'};
+  /* name, look, layout, transition */
+  var TEMPLATES = [
+    ['Original','','grid','fade'], ['Wedding Classic','classic','masonry','fade'],
+    ['Fine Art','airy','justified','fade'], ['Magazine','editorial','collage','slide'],
+    ['Premiere','cinematic','justified','zoom'], ['After Dark','midnight','masonry','zoom'],
+    ['Party','vibrant','grid','slide'], ['Reel','cinematic','filmstrip','slide']
+  ];
+  var events = [], picked = new Set(), current = null, fallback = STOCK, db;
+
+  function el(tag, cls, text){ var n=document.createElement(tag); if(cls) n.className=cls; if(text) n.textContent=text; return n; }
+  function say(t){ $('msg').textContent = t; }
+  function options(id, list){ list.forEach(function(o){ $(id).add(new Option(o[1], o[0])); }); }
+  options('look_id', [['','Original']].concat(GALLERY_LOOKS.map(function(l){ return [l.id,l.label]; })));
+  options('layout_style', [['grid','Grid'],['masonry','Masonry'],['justified','Justified rows'],['collage','Collage'],['filmstrip','Filmstrip']]);
+  options('transition_style', [['fade','Fade'],['slide','Slide'],['zoom','Zoom'],['none','Instant']]);
+
+  function read(){ var d={}; FIELDS.forEach(function(f){ d[f]=$(f).value.trim(); }); return d; }
+  function fill(d){ d=Object.assign({},STOCK,d); FIELDS.forEach(function(f){ $(f).value=d[f]; }); mark(); }
+  function send(){ var w=$('frame').contentWindow; if(w) w.postMessage({type:'ig-mg-draft',draft:{design:read()}}, location.origin); }
+  function mark(){
+    Array.prototype.forEach.call($('tpls').children, function(b,i){
+      var t=TEMPLATES[i];
+      b.classList.toggle('on', t[1]===$('look_id').value && t[2]===$('layout_style').value);
+    });
+  }
+
+  TEMPLATES.forEach(function(t){
+    var look = galleryLookById(t[1]);
+    var c = look ? look.c : {bg:'#0f1020', text:'#f2efe8'};
+    var b = el('button','tpl'), th = el('div','thumb'), name = el('b',null,'Aa'), tiles = el('div');
+    th.style.background=c.bg; th.style.color=c.text;
+    if(look) name.style.fontFamily=look.f.head;
+    for(var i=0;i<6;i++) tiles.appendChild(el('i'));
+    th.append(name,tiles); b.append(th, el('span',null,t[0]));
+    b.onclick=function(){
+      fill({look_id:t[1], layout_style:t[2], transition_style:t[3], background_type:'color', background_value:c.bg});
+      send();
+    };
+    $('tpls').appendChild(b);
+  });
+
+  function shown(){
+    var q=$('search').value.toLowerCase();
+    return events.filter(function(e){ return String(e.name||'').toLowerCase().includes(q); });
+  }
+  function render(){
+    $('events').textContent='';
+    shown().forEach(function(e){
+      var row=el('div','ev'+(current===e?' on':'')), cb=el('input'), info=el('div',null,e.name||'Untitled');
+      cb.type='checkbox'; cb.checked=picked.has(e.id);
+      cb.onclick=function(x){ x.stopPropagation(); cb.checked?picked.add(e.id):picked.delete(e.id); count(); };
+      info.appendChild(el('small',null, e.design ? 'Custom design' : 'Studio default'));
+      row.append(cb,info);
+      row.onclick=function(){ open(e); };
+      $('events').appendChild(row);
+    });
+    if(!$('events').children.length) $('events').textContent='No events found.';
+  }
+  function count(){
+    $('apply').disabled=!picked.size;
+    $('apply').textContent='Apply to selected'+(picked.size?' ('+picked.size+')':'');
+  }
+  function open(e){
+    current=e; picked.clear(); picked.add(e.id); count(); render();
+    fill(e.design||fallback);
+    $('pvName').textContent='Preview: '+(e.name||'Untitled');
+    $('frame').src = e.event_slug ? 'event.html?event='+encodeURIComponent(e.event_slug)+'&code='+encodeURIComponent(e.event_code||'')+'&_pv='+Date.now() : 'about:blank';
+  }
+
+  /* the gallery loads photos after the frame does, so send the draft again */
+  $('frame').onload=function(){ [0,1500,4000].forEach(function(ms){ setTimeout(send,ms); }); };
+  FIELDS.forEach(function(f){
+    $(f).addEventListener('change', function(){
+      var look=galleryLookById($('look_id').value);
+      if(f==='look_id' && look && $('background_type').value==='color') $('background_value').value=look.c.bg;
+      mark(); send();
+    });
+  });
+  $('search').oninput=render;
+  $('all').onclick=function(){ shown().forEach(function(e){ picked.add(e.id); }); count(); render(); };
+  $('device').onclick=function(){
+    this.textContent=$('frame').classList.toggle('phone')?'Desktop view':'Phone view';
+  };
+  $('apply').onclick=async function(){
+    var ids=Array.from(picked), design=read(), done=0;
+    if(ids.length>1 && !confirm('Apply this design to '+ids.length+' events?')) return;
+    this.disabled=true;
+    try{
+      for(var id of ids){
+        await db.collection('events').doc(id).update({design:design});
+        events.find(function(e){ return e.id===id; }).design=design;
+        say('Saved '+(++done)+' of '+ids.length);
+      }
+    }catch(e){ say('Saved '+done+' of '+ids.length+'. Failed: '+e.message); }
+    count(); render();
+  };
+  $('def').onclick=async function(){
+    if(!confirm('Every gallery without its own design will use this. Continue?')) return;
+    try{
+      fallback=read();
+      await db.collection('studio_settings').doc('design_defaults').set(fallback,{merge:true});
+      say('Studio default updated');
+    }catch(e){ say('Failed: '+e.message); }
+  };
+
+  (async function(){
+    try{
+      db=window.igAdminDb;
+      var res=await Promise.all([db.collection('events').get(), db.collection('studio_settings').doc('design_defaults').get()]);
+      events=res[0].docs.map(function(d){ return Object.assign({},d.data(),{id:d.id}); })
+        .sort(function(a,b){ return String(a.name||'').localeCompare(String(b.name||'')); });
+      if(res[1].exists) fallback=Object.assign({},STOCK,res[1].data());
+      fill(fallback); render();
+    }catch(e){
+      $('events').textContent = (e.status===401||e.status===403) ? 'Log in to admin first, then reload this page.' : 'Could not load events: '+e.message;
+    }
+  })();
+})();
+</script>
+</body>
+</html>
