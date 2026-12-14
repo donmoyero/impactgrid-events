@@ -109,3 +109,20 @@
     + 'body .ig-tabs .mg-tab.active{background:var(--text);color:var(--card)}';
   document.head.appendChild(s);
 })();
+
+/* admin.html?manage=<eventId>&tab=<name> opens that event on that tab (used by Templates). */
+(function(){
+  var q = new URLSearchParams(location.search), id = q.get('manage'), tab = q.get('tab') || 'overview';
+  if(!id) return;
+  var tries = 0, opened = false;
+  var timer = setInterval(function(){
+    if(++tries > 100) return clearInterval(timer);                  /* give up after 20s */
+    if(document.documentElement.classList.contains('ig-gate') || !window.openManageGallery) return;
+    if(!opened){ opened = true; window.openManageGallery(id); return; }
+    if(window._mgEventData && window._mgEventData.id === id){
+      clearInterval(timer);
+      history.replaceState(null, '', location.pathname);
+      window.mgSwitchTab(tab);
+    }
+  }, 200);
+})();
