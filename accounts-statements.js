@@ -1,6 +1,7 @@
-/* Impact Grid - Accounts "Statements" page (monthly Trading and Profit & Loss).
-   Adds a Statements item to the Accounts sidebar and a page that lists saved monthly
-   statements, lets you generate or regenerate a month, and downloads the PDF.
+/* Impact Grid - Accounts "Profit & Loss" page (monthly Trading and Profit and Loss Account).
+   Replaces the Cashbook item in the Accounts sidebar (Cashbook is only hidden, not deleted).
+   Shows the chosen month on screen exactly as the PDF looks, saves it as a PDF, and lists
+   every saved month for download. A new month is also created automatically on the 1st.
    Also adds a "Direct Costs" option to the expense form so cost of sales can be recorded.
    Reads nothing itself: all figures come from the API (/api/pnl/*), which builds them
    from the same invoices, income and expenses as the rest of this page. */
@@ -61,32 +62,36 @@
     var p = document.createElement('div');
     p.className = 'page'; p.id = 'page-statements';
     p.innerHTML =
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><h2 style="font-size:18px;">Monthly Statements</h2></div>' +
-      '<p class="st-note">Trading and Profit &amp; Loss account for each month, built from your invoices, income and expenses, with a short AI commentary. ' +
-      'The last month is created automatically on the 1st; you can also make or rebuild any month here. Add late entries, then rebuild that month.</p>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><h2 style="font-size:18px;">Profit &amp; Loss</h2></div>' +
+      '<p class="st-note">Your Trading and Profit and Loss Account for the month, built from your invoices, income and expenses. ' +
+      'The last month is saved as a PDF automatically on the 1st. Add late entries, then save that month again.</p>' +
       '<div class="st-bar"><div><label for="stMonth">Month</label><select id="stMonth">' + mOpts + '</select></div>' +
       '<div><label for="stYear">Year</label><select id="stYear">' + yOpts + '</select></div>' +
-      '<button class="btn btn-gold" id="stGen">Generate statement</button><span id="stMsg" style="font-size:12px;color:var(--text3);"></span></div>' +
+      '<button class="btn btn-gold" id="stGen">Save &amp; download PDF</button><span id="stMsg" style="font-size:12px;color:var(--text3);"></span></div>' +
+      '<div id="plPreview" style="max-width:820px;margin-bottom:22px;"></div>' +
+      '<div class="card-head" style="padding:0 0 8px;border:0;"><h2>Saved statements</h2></div>' +
       '<div class="card"><div class="card-body" style="padding:0;overflow:auto;"><table class="tbl"><thead><tr>' +
       '<th>Month</th><th style="text-align:right;">Turnover</th><th style="text-align:right;">Gross profit</th><th style="text-align:right;">Net profit</th><th>Commentary</th><th>Created</th><th></th>' +
       '</tr></thead><tbody id="stBody"><tr><td colspan="7" class="st-empty">Loading…</td></tr></tbody></table></div></div>';
     main.appendChild(p);
     document.getElementById('stGen').addEventListener('click', generate);
+    document.getElementById('stMonth').addEventListener('change', preview);
+    document.getElementById('stYear').addEventListener('change', preview);
     document.getElementById('stBody').addEventListener('click', onRowClick);
   }
 
   function mountNav() {
     if (document.getElementById('sbStatements')) return;
-    var taxItem = null;
-    document.querySelectorAll('.sb-item').forEach(function (el) { if ((el.getAttribute('onclick') || '').indexOf("'tax'") > -1) taxItem = el; });
-    if (!taxItem) return;
+    var cash = null;
+    document.querySelectorAll('.sb-item').forEach(function (el) { if ((el.getAttribute('onclick') || '').indexOf("'cashbook'") > -1) cash = el; });
     var it = document.createElement('div');
     it.className = 'sb-item'; it.id = 'sbStatements';
-    it.innerHTML = '<span class="sb-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/></svg></span>Statements';
-    it.addEventListener('click', function () { showPage('statements', it); load(); });
-    var label = taxItem.previousElementSibling;        /* put it above the "Compliance" label */
-    while (label && !label.classList.contains('sb-label')) label = label.previousElementSibling;
-    (label || taxItem).parentNode.insertBefore(it, label || taxItem);
+    it.innerHTML = '<span class="sb-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/></svg></span>Profit &amp; Loss';
+    it.addEventListener('click', function () { showPage('statements', it); preview(); load(); });
+    if (cash) { cash.parentNode.insertBefore(it, cash); cash.style.display = 'none'; return; }   /* Cashbook stays in the page, just hidden */
+    var tax = null;
+    document.querySelectorAll('.sb-item').forEach(function (el) { if ((el.getAttribute('onclick') || '').indexOf("'tax'") > -1) tax = el; });
+    if (tax) tax.parentNode.insertBefore(it, tax);
   }
 
   function addDirectCosts() {
@@ -128,10 +133,27 @@
     if (msg) msg.textContent = 'Building the statement and PDF. This can take up to a minute if the server was asleep.';
     try {
       await call('/api/pnl/generate', { method: 'POST', body: { year: year, month: month } });
-      say('success', MONTHS[month - 1] + ' ' + year + ' statement is ready');
+      say('success', MONTHS[month - 1] + ' ' + year + ' saved');
       await load();
+      if (btn.id === 'stGen') await download(year, month);
     } catch (e) { say('error', e.name === 'AbortError' ? 'Timed out. Try again in a minute.' : e.message); }
     finally { btn.disabled = false; btn.textContent = old; if (msg) msg.textContent = ''; }
+  }
+
+  var previewSeq = 0;
+  async function preview() {
+    var box = document.getElementById('plPreview'); if (!box) return;
+    var y = parseInt(document.getElementById('stYear').value, 10), m = parseInt(document.getElementById('stMonth').value, 10), seq = ++previewSeq;
+    box.innerHTML = '<div class="st-empty">Building the statement…</div>';
+    try {
+      var d = await call('/api/pnl/preview?year=' + y + '&month=' + m);
+      if (seq === previewSeq) box.innerHTML = d.html;          /* markup is built and escaped by the API; the statement is shown on white like the PDF */
+    } catch (e) { if (seq === previewSeq) box.innerHTML = '<div class="st-empty">' + esc(e.message) + '</div>'; }
+  }
+
+  async function download(year, month) {
+    var d = await call('/api/pnl/pdf/' + year + '/' + month);
+    var a = document.createElement('a'); a.href = d.url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
   }
 
   function generate() {
@@ -147,8 +169,7 @@
     else if (act === 'pdf') {
       b.disabled = true;
       try {
-        var d = await call('/api/pnl/pdf/' + r.year + '/' + r.month);
-        var a = document.createElement('a'); a.href = d.url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+        await download(r.year, r.month);
       } catch (e) { say('error', e.message); }
       finally { b.disabled = false; }
     }
