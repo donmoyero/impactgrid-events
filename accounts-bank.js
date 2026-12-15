@@ -65,7 +65,8 @@
       card('Reconciliation statement',
         '<div class="bk-bar" style="margin-bottom:12px;"><div><label class="field-label" for="bkAsAt">As at</label><input type="date" id="bkAsAt"/></div>' +
         '<button class="btn btn-ghost" id="bkPdf">Download PDF</button></div><div id="bkStatement" style="max-width:820px;">Loading…</div>') +
-      card('Bank lines <button class="btn btn-gold btn-sm" id="bkAuto" style="margin-left:10px;">Match the obvious ones</button>',
+      '<div id="bkReviewWrap" style="display:none;">' + card('Review and record', '<div id="bkReview"></div>') + '</div>' +
+      card('Bank lines <button class="btn btn-gold btn-sm" id="bkAuto" style="margin-left:10px;">Match the obvious ones</button> <button class="btn btn-ghost btn-sm" id="bkReviewBtn">Record the rest…</button>',
         '<table class="tbl"><thead><tr><th>Date</th><th>Bank says</th><th style="text-align:right;">Amount</th><th>Matched to</th><th></th></tr></thead><tbody id="bkLines"></tbody></table>', true) +
       card('In your books but not yet in the bank',
         '<table class="tbl"><thead><tr><th>Date</th><th>Record</th><th style="text-align:right;">Amount</th><th></th></tr></thead><tbody id="bkOpen"></tbody></table>', true);
@@ -80,6 +81,9 @@
     $('bkAsAt').addEventListener('change', function () { asAt = this.value; load(); });
     $('bkPdf').addEventListener('click', downloadPdf);
     $('bkAuto').addEventListener('click', autoMatch);
+    $('bkReviewBtn').addEventListener('click', openReview);
+    $('bkReview').addEventListener('click', reviewClick);
+    $('bkReview').addEventListener('change', reviewCount);
     $('bkLines').addEventListener('click', onClick);
     $('bkMonths').addEventListener('click', onClick);
     $('bkOpen').addEventListener('click', onClick);
@@ -156,9 +160,9 @@
     return openLine === l.id && l.left > 0 && !l.category ? row + panel(l) : row;
   }
 
-  function options(sel) {
+  function options(sel, selected) {
     var el = $(sel);
-    return el ? Array.prototype.map.call(el.options, function (o) { return '<option value="' + h(o.value) + '">' + h(o.text) + '</option>'; }).join('') : '';
+    return el ? Array.prototype.map.call(el.options, function (o) { return '<option value="' + h(o.value) + '"' + (o.value === selected ? ' selected' : '') + '>' + h(o.text) + '</option>'; }).join('') : '';
   }
 
   function panel(l) {
@@ -166,11 +170,12 @@
     var records = state.open.filter(function (e) { return e.moneyIn === moneyIn; }).map(function (e) {
       return '<option value="' + e.kind + '|' + h(e.id) + '">' + dmy(e.date) + ' ' + h(e.label.slice(0, 60)) + ' · ' + gbp(e.amount) + '</option>';
     }).join('');
-    var types = Object.keys(state.categories).map(function (k) { return '<option value="' + k + '">' + h(state.categories[k]) + '</option>'; }).join('');
+    var g = l.guess || {};
+    var types = Object.keys(state.categories).map(function (k) { return '<option value="' + k + '"' + (g.action === 'classify' && g.type === k ? ' selected' : '') + '>' + h(state.categories[k]) + '</option>'; }).join('');
     return '<tr class="bk-sub"><td colspan="5">' +
       (records ? '<div class="bk-bar"><div><label class="field-label" for="bkRec">Match to a record</label><select id="bkRec">' + records + '</select></div>' + btn('Match', 'manual', l.id, '', true) + '</div>' : '') +
       (l.matches.length ? '' :
-        '<div class="bk-bar"><div><label class="field-label" for="bkCat">Not recorded yet? Add it as ' + (moneyIn ? 'income' : 'an expense') + '</label><select id="bkCat">' + options(moneyIn ? 'inc-cat' : 'exp-cat') + '</select></div>' +
+        '<div class="bk-bar"><div><label class="field-label" for="bkCat">Not recorded yet? Add it as ' + (moneyIn ? 'income' : 'an expense') + (g.action === 'record' ? ' <span style="font-weight:400;text-transform:none;">(suggested: ' + h(g.category) + ')</span>' : '') + '</label><select id="bkCat">' + options(moneyIn ? 'inc-cat' : 'exp-cat', g.action === 'record' ? g.category : '') + '</select></div>' +
         '<div><label class="field-label" for="bkDesc">Description</label><input id="bkDesc" value="' + h(l.description) + '"/></div>' + btn('Add and match', 'record', l.id) + '</div>' +
         '<div class="bk-bar"><div><label class="field-label" for="bkType">Not income or an expense</label><select id="bkType">' + types + '</select></div>' + btn('Mark it', 'classify', l.id) + '</div>') +
       '</td></tr>';
@@ -215,6 +220,57 @@
     try { var r = await request('/api/bank/auto-match', 'POST', {}); say('success', r.matched ? r.matched + ' line(s) matched' : 'Nothing certain enough to match'); await load(); }
     catch (e) { say('error', e.message); }
     finally { b.disabled = false; }
+  }
+
+  /* ── review and record: every unrecorded line gets a suggestion, nothing is saved until you press Record ── */
+  function todoLines() {
+    return state.lines.filter(function (l) { return !l.category && l.left > 0 && !l.matches.length; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+  }
+  function openReview() {
+    var rows = todoLines(), wrap = $('bkReviewWrap');
+    if (!rows.length) { say('success', 'Every bank line is already matched or marked.'); return; }
+    var exp = options('exp-cat', ''), inc = options('inc-cat', '');
+    var types = Object.keys(state.categories).map(function (k) { return '<option value="cls|' + k + '">' + h(state.categories[k]) + '</option>'; }).join('');
+    function withValue(html) { return html.replace(/value="([^"]*)"/g, 'value="rec|$1"'); }
+    $('bkReview').innerHTML =
+      '<div class="bk-note" style="margin:0 0 10px;">Each line below becomes an expense or income in your books, so Profit &amp; Loss, the Cash Book and tax figures all update. Check the suggestions, change any that are wrong, and choose <b>Leave for now</b> for anything you are unsure about. Lines marked <span class="pill pill-gold">check</span> are guesses.</div>' +
+      '<table class="tbl"><thead><tr><th>Date</th><th>Bank says</th><th style="text-align:right;">Amount</th><th>What is it?</th></tr></thead><tbody>' +
+      rows.map(function (l) {
+        var g = l.guess || {}, want = g.action === 'classify' ? 'cls|' + g.type : g.action === 'record' ? 'rec|' + g.category : 'skip';
+        var list = (l.amount > 0 ? inc : exp);
+        var sel = '<select data-rv="' + l.id + '"><optgroup label="' + (l.amount > 0 ? 'Add as income' : 'Add as an expense') + '">' + withValue(list) + '</optgroup>' +
+          '<optgroup label="Not income or an expense">' + types + '</optgroup><option value="skip">Leave for now</option></select>';
+        sel = sel.replace('value="' + h(want) + '"', 'value="' + h(want) + '" selected');
+        return '<tr><td style="white-space:nowrap;">' + dmy(l.date) + '</td><td>' + h(l.description) + '</td>' +
+          '<td style="text-align:right;font-weight:700;white-space:nowrap;color:var(--' + (l.amount > 0 ? 'green' : 'red') + ');">' + gbp(l.left * (l.amount > 0 ? 1 : -1)) + '</td>' +
+          '<td>' + sel + (g.sure === false ? ' <span class="pill pill-gold">check</span>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<div class="bk-bar" style="margin-top:12px;"><button class="btn btn-gold" data-rv-do="go" id="bkRvGo">Record</button><button class="btn btn-ghost" data-rv-do="cancel">Cancel</button><span class="bk-note" id="bkRvCount" style="margin:0;"></span></div>';
+    wrap.style.display = ''; reviewCount(); wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function reviewItems() {
+    return Array.prototype.map.call($('bkReview').querySelectorAll('select[data-rv]'), function (el) {
+      var v = el.value.split('|'), id = Number(el.getAttribute('data-rv'));
+      return v[0] === 'rec' ? { lineId: id, action: 'record', category: v.slice(1).join('|') } : v[0] === 'cls' ? { lineId: id, action: 'classify', type: v[1] } : { lineId: id, action: 'skip' };
+    });
+  }
+  function reviewCount() {
+    var items = reviewItems(), n = items.filter(function (i) { return i.action !== 'skip'; }).length, go = $('bkRvGo');
+    if (!go) return;
+    go.textContent = 'Record ' + n + ' line' + (n === 1 ? '' : 's'); go.disabled = !n;
+    $('bkRvCount').textContent = items.length - n ? (items.length - n) + ' left for now.' : '';
+  }
+  async function reviewClick(ev) {
+    var b = ev.target.closest('button[data-rv-do]'); if (!b) return;
+    if (b.getAttribute('data-rv-do') === 'cancel') { $('bkReviewWrap').style.display = 'none'; return; }
+    b.disabled = true;
+    try {
+      var r = await request('/api/bank/record-all', 'POST', { items: reviewItems() });
+      var msg = r.recorded + ' recorded in your books' + (r.classified ? ', ' + r.classified + ' marked as not income or expense' : '') + (r.failed.length ? '. ' + r.failed.length + ' could not be saved: ' + r.failed[0].error : '.');
+      say(r.failed.length ? 'error' : 'success', msg);
+      $('bkReviewWrap').style.display = 'none'; openLine = null;
+      await load(); if (r.recorded) refreshBooks();
+    } catch (e) { say('error', e.message); b.disabled = false; }
   }
 
   function toBase64(buf) {
