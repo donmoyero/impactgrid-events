@@ -147,7 +147,17 @@
     box.innerHTML = '<div class="st-empty">Building the statement…</div>';
     try {
       var d = await call('/api/pnl/preview?year=' + y + '&month=' + m);
-      if (seq === previewSeq) box.innerHTML = d.html;          /* markup is built and escaped by the API; the statement is shown on white like the PDF */
+      if (seq === previewSeq) {
+        box.innerHTML = d.html;
+        /* say whether this month has been checked against the bank (accounts-bank.js provides this) */
+        if (typeof window.igBankMonth === 'function') {
+          var n = await window.igBankMonth(y, m);
+          if (n && seq === previewSeq) {
+            var c = n.level === 'ok' ? ['#ecfdf5', '#86efac', '#14532d'] : n.level === 'warn' ? ['#fffbeb', '#fcd34d', '#78350f'] : ['#eff6ff', '#bfdbfe', '#1e3a8a'];
+            box.insertAdjacentHTML('afterbegin', '<div style="background:' + c[0] + ';border:1px solid ' + c[1] + ';color:' + c[2] + ';border-radius:8px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;">' + esc(n.text) + '</div>');
+          }
+        }
+      }          /* markup is built and escaped by the API; the statement is shown on white like the PDF */
     } catch (e) { if (seq === previewSeq) box.innerHTML = '<div class="st-empty">' + esc(e.message) + '</div>'; }
   }
 

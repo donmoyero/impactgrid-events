@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   var state = null, queue = [], openLine = null, asAt = '';
+  /* state also carries the month list, see drawMonths() */
 
   function h(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   function gbp(n) { n = Number(n) || 0; var s = '£' + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return n < 0 ? '-' + s : s; }
@@ -55,6 +56,7 @@
         '<div class="bk-bar"><input type="file" id="bkFile" accept=".pdf,.csv,application/pdf,text/csv" multiple aria-label="Bank statement files"/>' +
         '<button class="btn btn-gold" id="bkImport" disabled>Import</button></div>' +
         '<div class="bk-note" id="bkPreview">Choose your bank statement (PDF or CSV). You can pick several months at once. Each file is checked against its own totals before anything is saved, and importing the same lines twice is safe: repeats are skipped.</div>') +
+      card('Months', '<div id="bkMonths" class="bk-note">Loading…</div>') +
       card('Opening position',
         '<div class="bk-bar"><div><label class="field-label" for="bkStart">Bank start date</label><input type="date" id="bkStart"/></div>' +
         '<div><label class="field-label" for="bkOpening">Balance before that day (£)</label><input type="number" step="0.01" id="bkOpening"/></div>' +
@@ -79,6 +81,7 @@
     $('bkPdf').addEventListener('click', downloadPdf);
     $('bkAuto').addEventListener('click', autoMatch);
     $('bkLines').addEventListener('click', onClick);
+    $('bkMonths').addEventListener('click', onClick);
     $('bkOpen').addEventListener('click', onClick);
     return true;
   }
@@ -96,6 +99,7 @@
     $('bkAsAt').value = state.asAt;
     $('bkStart').value = state.settings.start_date || '';
     $('bkOpening').value = state.settings.start_date ? Number(state.settings.opening_balance).toFixed(2) : '';
+    drawMonths();
     $('bkStatement').innerHTML = state.statementHtml;       /* built and escaped by the API */
     $('bkLines').innerHTML = state.lines.length ? state.lines.map(lineRow).join('')
       : '<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:24px;">No bank lines yet. Import a statement above.</td></tr>';
@@ -107,6 +111,25 @@
         '<td><button class="btn btn-ghost btn-sm" data-do="on" data-kind="' + e.kind + '" data-ref="' + h(e.id) + '">Undo</button></td></tr>';
     }));
     $('bkOpen').innerHTML = open.join('') || '<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:24px;">Everything recorded has been matched.</td></tr>';
+  }
+
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var TONE = { done: 'green', todo: 'gold', nofile: 'gold', check: 'red', missing: 'red', current: 'blue' };
+
+  function drawMonths() {
+    var box = $('bkMonths'), m = state.months;
+    if (!m || !m.started) { box.textContent = 'Import your first statement and the months will be listed here.'; return; }
+    var sum = m.summary, note = state.statementsReady === false
+      ? '<div style="color:var(--red);margin-bottom:8px;">Statement copies are not being saved yet. Run docs/bank-months.sql in the Supabase SQL editor.</div>' : '';
+    box.innerHTML = note + '<div style="margin-bottom:10px;"><b>' + sum.done + ' of ' + sum.total + ' finished month(s) reconciled.</b> ' +
+      (sum.allDone ? 'Your bank and your books agree for every month so far.' : 'Profit and tax figures are only fully reliable for months marked Reconciled.') + '</div>' +
+      '<table class="tbl"><thead><tr><th>Month</th><th>Status</th><th>Bank lines</th><th>Not matched</th><th>Statement</th></tr></thead><tbody>' +
+      m.months.slice().reverse().map(function (x) {
+        var files = x.statements.map(function (f) { return '<button class="btn btn-ghost btn-sm" data-do="file" data-id="' + f.id + '">' + h((f.filename || 'statement').slice(0, 28)) + '</button>'; }).join(' ');
+        return '<tr><td><b>' + MONTHS[x.month - 1] + ' ' + x.year + '</b></td><td><span class="pill pill-' + TONE[x.status] + '">' + h(x.text) + '</span>' +
+          (x.status === 'check' ? '<div class="bk-note">Difference ' + gbp(x.difference) + '</div>' : '') + '</td><td>' + x.lines + '</td>' +
+          '<td>' + (x.unmatched ? gbp(x.unmatchedAmount) + ' (' + x.unmatched + ')' : '–') + '</td><td>' + (files || '<span style="color:var(--text3);">none saved</span>') + '</td></tr>';
+      }).join('') + '</tbody></table>';
   }
 
   function btn(label, action, id, extra, gold) {
@@ -175,6 +198,7 @@
     var b = ev.target.closest('button[data-do]'); if (!b) return;
     var what = b.getAttribute('data-do'), id = Number(b.getAttribute('data-line'));
     var line = state.lines.filter(function (l) { return l.id === id; })[0];
+    if (what === 'file') { request('/api/bank/statements/' + b.getAttribute('data-id') + '/file').then(function (r) { window.open(r.url, '_blank', 'noopener'); }).catch(function (e) { say('error', e.message); }); return; }
     if (what === 'off' || what === 'on') act('/api/bank/offbank', { kind: b.getAttribute('data-kind'), refId: b.getAttribute('data-ref'), off: what === 'off' }, 'Saved', b);
     else if (what === 'open') { openLine = openLine === id ? null : id; draw(); }
     else if (what === 'suggest') { var s = line.suggestions[0]; act('/api/bank/match', { lineId: id, items: [{ kind: s.kind, refId: s.id }] }, 'Matched', b); }
@@ -211,7 +235,7 @@
       var head = '<b>' + h(f.name) + '</b>: ';
       if (f.size > (isPdf ? 2000000 : 900000)) { out.push(head + 'too big. Export a shorter date range.'); continue; }
       try {
-        var body = isPdf ? { pdf: toBase64(await f.arrayBuffer()) } : { csv: await f.text() };
+        var body = isPdf ? { pdf: toBase64(await f.arrayBuffer()), filename: f.name } : { csv: await f.text(), filename: f.name };
         var p = await request('/api/bank/import', 'POST', Object.assign({ preview: true }, body));
         var bad = p.problems && p.problems.length;
         if (!bad && p.added) queue.push({ name: f.name, body: body, from: p.from });
@@ -252,6 +276,17 @@
     } catch (e) { say('error', e.message); }
     finally { b.disabled = false; b.textContent = 'Download PDF'; }
   }
+
+  /* used by the Profit & Loss page: is this month reconciled? Never throws. */
+  var noteCache = {};
+  window.igBankMonth = async function (year, month) {
+    var k = year + '-' + month, hit = noteCache[k];
+    if (hit && Date.now() - hit.t < 20000) return hit.v;
+    var v = null;
+    try { v = (await request('/api/bank/months?year=' + year + '&month=' + month)).note; } catch (e) {}
+    noteCache[k] = { t: Date.now(), v: v };
+    return v;
+  };
 
   function init() {
     css();
