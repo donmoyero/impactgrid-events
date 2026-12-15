@@ -2,7 +2,7 @@
    All sums are done by the API (/api/bank/*, see lib/recon.js); this file only shows them. */
 (function () {
   'use strict';
-  var state = null, csvText = '', openLine = null, asAt = '';
+  var state = null, queue = [], openLine = null, asAt = '';
 
   function h(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   function gbp(n) { n = Number(n) || 0; var s = '£' + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return n < 0 ? '-' + s : s; }
@@ -52,9 +52,9 @@
     root.id = 'bkRoot';
     root.innerHTML =
       card('Import bank statement',
-        '<div class="bk-bar"><input type="file" id="bkFile" accept=".csv,text/csv" aria-label="Bank CSV file"/>' +
+        '<div class="bk-bar"><input type="file" id="bkFile" accept=".pdf,.csv,application/pdf,text/csv" multiple aria-label="Bank statement files"/>' +
         '<button class="btn btn-gold" id="bkImport" disabled>Import</button></div>' +
-        '<div class="bk-note" id="bkPreview">Download a CSV from your online banking and choose it here. Importing the same lines twice is safe: repeats are skipped.</div>') +
+        '<div class="bk-note" id="bkPreview">Choose your bank statement (PDF or CSV). You can pick several months at once. Each file is checked against its own totals before anything is saved, and importing the same lines twice is safe: repeats are skipped.</div>') +
       card('Opening position',
         '<div class="bk-bar"><div><label class="field-label" for="bkStart">Bank start date</label><input type="date" id="bkStart"/></div>' +
         '<div><label class="field-label" for="bkOpening">Balance before that day (£)</label><input type="number" step="0.01" id="bkOpening"/></div>' +
@@ -193,33 +193,53 @@
     finally { b.disabled = false; }
   }
 
-  async function chooseFile() {
-    var f = this.files && this.files[0], note = $('bkPreview');
-    csvText = ''; $('bkImport').disabled = true;
-    if (!f) return;
-    if (f.size > 900000) { note.textContent = 'That file is too big. Export a shorter date range.'; return; }
-    note.textContent = 'Checking the file…';
-    try {
-      var text = await f.text();
-      var p = await request('/api/bank/import', 'POST', { csv: text, preview: true });
-      csvText = text;
-      $('bkImport').disabled = !p.added;
-      note.innerHTML = '<b>' + p.added + ' new line(s)</b> from ' + dmy(p.from) + ' to ' + dmy(p.to) + (p.duplicates ? ', ' + p.duplicates + ' already imported' : '') +
-        (p.skipped.length ? ', ' + p.skipped.length + ' row(s) skipped: ' + p.skipped.slice(0, 3).map(function (s) { return 'row ' + s.row + ' (' + h(s.reason) + ')'; }).join(', ') : '') + '.' +
-        (p.warnings.length ? '<br>' + p.warnings.map(h).join('<br>') : '') +
-        (p.sample.length ? '<br><br>Check money in shows as + and money out as -:<br>' + p.sample.map(function (l) { return dmy(l.date) + ' &nbsp;' + h(l.description) + ' &nbsp;<b>' + (l.amount > 0 ? '+' : '') + gbp(l.amount) + '</b>'; }).join('<br>') : '');
-    } catch (e) { note.textContent = e.message; }
+  function toBase64(buf) {
+    var bytes = new Uint8Array(buf), bin = '', step = 0x8000;
+    for (var i = 0; i < bytes.length; i += step) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    return btoa(bin);
   }
 
+  /* what each chosen file will send, with the result of the server's check */
+  async function chooseFile() {
+    var files = Array.prototype.slice.call(this.files || []), note = $('bkPreview');
+    queue = []; $('bkImport').disabled = true;
+    if (!files.length) return;
+    note.textContent = 'Checking ' + (files.length > 1 ? files.length + ' files' : 'the file') + '…';
+    var out = [];
+    for (var k = 0; k < files.length; k++) {
+      var f = files[k], isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+      var head = '<b>' + h(f.name) + '</b>: ';
+      if (f.size > (isPdf ? 2000000 : 900000)) { out.push(head + 'too big. Export a shorter date range.'); continue; }
+      try {
+        var body = isPdf ? { pdf: toBase64(await f.arrayBuffer()) } : { csv: await f.text() };
+        var p = await request('/api/bank/import', 'POST', Object.assign({ preview: true }, body));
+        var bad = p.problems && p.problems.length;
+        if (!bad && p.added) queue.push({ name: f.name, body: body, from: p.from });
+        out.push(head + (bad ? '<span style="color:var(--red);">cannot be imported. ' + p.problems.map(h).join(' ') + '</span>'
+          : '<b>' + p.added + ' new line(s)</b> from ' + dmy(p.from) + ' to ' + dmy(p.to) + (p.duplicates ? ', ' + p.duplicates + ' already imported' : '') +
+            (p.skipped.length ? ', ' + p.skipped.length + ' row(s) skipped' : '') + '.' + (isPdf ? ' Totals agree with the statement.' : '') +
+            (p.warnings.length ? '<br>' + p.warnings.map(h).join('<br>') : '') +
+            (files.length === 1 && p.sample.length ? '<br><br>Check money in shows as + and money out as -:<br>' + p.sample.map(function (l) { return dmy(l.date) + ' &nbsp;' + h(l.description.slice(0, 60)) + ' &nbsp;<b>' + (l.amount > 0 ? '+' : '') + gbp(l.amount) + '</b>'; }).join('<br>') : '')));
+      } catch (e) { out.push(head + h(e.message)); }
+    }
+    note.innerHTML = out.join('<br><br>');
+    $('bkImport').disabled = !queue.length;
+  }
+
+  /* oldest month first, so the opening balance is taken from the earliest statement */
   async function importFile() {
     var b = $('bkImport'); b.disabled = true;
+    var todo = queue.slice().sort(function (x, y) { return x.from.localeCompare(y.from); }), done = 0, notes = [];
     try {
-      var r = await request('/api/bank/import', 'POST', { csv: csvText });
-      $('bkFile').value = ''; csvText = ''; asAt = '';
-      $('bkPreview').textContent = r.added + ' line(s) imported.' + (r.warnings.length ? ' ' + r.warnings.join(' ') : '');
-      say('success', r.added + ' line(s) imported');
+      for (var i = 0; i < todo.length; i++) {
+        var r = await request('/api/bank/import', 'POST', todo[i].body);
+        done += r.added; (r.warnings || []).forEach(function (w) { notes.push(w); });
+      }
+      $('bkFile').value = ''; queue = []; asAt = '';
+      $('bkPreview').textContent = done + ' line(s) imported.' + (notes.length ? ' ' + notes.join(' ') : '');
+      say('success', done + ' line(s) imported');
       await load();
-    } catch (e) { say('error', e.message); b.disabled = false; }
+    } catch (e) { say('error', e.message); $('bkPreview').textContent = e.message; b.disabled = false; }
   }
 
   async function downloadPdf() {
