@@ -8,7 +8,6 @@
 (function () {
   'use strict';
 
-  var MONTHS = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
@@ -47,28 +46,23 @@
     var inc = (typeof _income !== 'undefined' && _income) || [];
     var exp = (typeof _expenses !== 'undefined' && _expenses) || [];
 
-    var now = new Date();
-    var taxStart = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
-    var yearStart = new Date(taxStart, 3, 6);                 // 6 April, as renderStats()
-    var curIdx = (now.getMonth() + 9) % 12;                    // Apr = 0 … Mar = 11
+    var per = IGPeriod.current(), MONTHS = IGPeriod.monthLabels(per);
+    var now = new Date(), curIdx = Math.max(0, Math.min(11, IGPeriod.monthIndex(per.endIso < iso(now) ? per.endIso : iso(now), per)));
+    function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
-    /* month buckets for the tax year (Apr → Mar, by calendar month) */
+    /* month buckets for the company's accounting year */
     var inM = [], outM = [], i;
     for (i = 0; i < 12; i++) { inM.push(0); outM.push(0); }
     function bucket(dateStr, amount, arr) {
-      var d = new Date(dateStr);
-      if (isNaN(d.getTime()) || d < yearStart) return;
-      var idx = (d.getMonth() + 9) % 12;
-      var yr = idx <= 8 ? taxStart : taxStart + 1;             // Apr–Dec = start year, Jan–Mar = next
-      if (d.getFullYear() !== yr) return;
-      arr[idx] += amount;
+      var idx = IGPeriod.monthIndex(dateStr, per);
+      if (idx >= 0) arr[idx] += amount;
     }
     var income = 0, expenses = 0, cats = {};
-    inv.forEach(function (r) { var a = num(r.total); if (new Date(r.invoice_date) >= yearStart) income += a; bucket(r.invoice_date, a, inM); });
-    inc.forEach(function (r) { var a = num(r.amount); if (new Date(r.date) >= yearStart) income += a; bucket(r.date, a, inM); });
+    inv.forEach(function (r) { var a = num(r.total); if (IGPeriod.inPeriod(r.invoice_date, per)) income += a; bucket(r.invoice_date, a, inM); });
+    inc.forEach(function (r) { var a = num(r.amount); if (IGPeriod.inPeriod(r.date, per)) income += a; bucket(r.date, a, inM); });
     exp.forEach(function (r) {
       var a = num(r.amount);
-      if (new Date(r.date) >= yearStart) { expenses += a; var c = r.category || 'Other'; cats[c] = (cats[c] || 0) + a; }
+      if (IGPeriod.inPeriod(r.date, per)) { expenses += a; var c = r.category || 'Other'; cats[c] = (cats[c] || 0) + a; }
       bucket(r.date, a, outM);
     });
     var profit = income - expenses, tax = corpTax(profit);
@@ -77,7 +71,7 @@
     /* ── hero ── */
     var hero =
       '<div class="pa-hero">' +
-        '<div><div class="pa-eyebrow">Tax year ' + taxStart + '–' + (taxStart + 1) + ' · year to date</div>' +
+        '<div><div class="pa-eyebrow">' + per.label + ' · year to date' + (IGPeriod.isConfigured() ? '' : ' · year-end not set') + '</div>' +
         '<div class="pa-big' + (profit < 0 ? ' is-neg' : '') + '">' + gbp(profit) + '</div>' +
         '<div class="pa-big-sub">Net profit before tax' + (tax > 0 ? ' · est. Corporation Tax ' + gbp(tax) : '') + '</div></div>' +
         '<div class="pa-mini">' +
@@ -93,7 +87,7 @@
     var hasData = income > 0 || expenses > 0;
     var chart;
     if (!hasData) {
-      chart = '<div class="pa-empty">Add income or expenses to see your tax year take shape.</div>';
+      chart = '<div class="pa-empty">Add income or expenses to see your year take shape.</div>';
     } else {
       var W = 700, H = 230, padL = 42, padB = 26, padT = 12, plotW = W - padL - 6, plotH = H - padB - padT;
       var max = Math.max.apply(null, inM.concat(outM).concat([1]));
@@ -129,7 +123,7 @@
           var pct = expenses > 0 ? (c[1] / expenses) * 100 : 0;
           return '<div class="pa-cat"><div class="pa-cat-top">' + esc(c[0]) + '<span>' + gbp(c[1]) + ' · ' + pct.toFixed(0) + '%</span></div><div class="pa-cat-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div></div>';
         }).join('') + '</div>'
-      : '<div class="pa-empty">No expenses logged this tax year yet.</div>';
+      : '<div class="pa-empty">No expenses logged this accounting year yet.</div>';
 
     host.innerHTML = hero +
       '<div class="pa-grid">' +

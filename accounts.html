@@ -233,11 +233,11 @@ input:focus,textarea:focus,select:focus { border-color:var(--gold); box-shadow:0
 
       <!-- STATS -->
       <div class="stats-grid" id="statsGrid">
-        <div class="stat-card"><div class="stat-label">Total Income</div><div class="stat-val green" id="statIncome">£0</div><div class="stat-sub" id="statIncomeSub">This tax year</div></div>
-        <div class="stat-card"><div class="stat-label">Total Expenses</div><div class="stat-val red" id="statExpenses">£0</div><div class="stat-sub">This tax year</div></div>
+        <div class="stat-card"><div class="stat-label">Total Income</div><div class="stat-val green" id="statIncome">£0</div><div class="stat-sub" id="statIncomeSub">This accounting year</div></div>
+        <div class="stat-card"><div class="stat-label">Total Expenses</div><div class="stat-val red" id="statExpenses">£0</div><div class="stat-sub">This accounting year</div></div>
         <div class="stat-card"><div class="stat-label">Net Profit</div><div class="stat-val gold" id="statProfit">£0</div><div class="stat-sub">Before tax</div></div>
         <div class="stat-card"><div class="stat-label">Est. Tax Due</div><div class="stat-val" id="statTax">£0</div><div class="stat-sub">Corp Tax est.</div></div>
-        <div class="stat-card"><div class="stat-label">Invoices Sent</div><div class="stat-val" id="statInvCount">0</div><div class="stat-sub">This tax year</div></div>
+        <div class="stat-card"><div class="stat-label">Invoices Sent</div><div class="stat-val" id="statInvCount">0</div><div class="stat-sub">This accounting year</div></div>
         <div class="stat-card"><div class="stat-label">Outstanding</div><div class="stat-val gold" id="statOutstanding">£0</div><div class="stat-sub">Unpaid invoices</div></div>
       </div>
 
@@ -626,12 +626,8 @@ document.addEventListener('DOMContentLoaded', async function() {
   _accessToken = data.session.access_token;
   document.getElementById('topUser').textContent = data.session.user.email;
 
-  /* Set tax year label */
-  var now = new Date();
-  var taxStart = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
-  document.getElementById('taxYearLabel').textContent = 'Tax year ' + taxStart + '–' + (taxStart+1);
-
   await loadBizSettingsAccounts();
+  IGPeriod.refreshLabel(); /* company accounting year, from the year-end setting */
   await Promise.all([ loadInvoices(), loadExpenses(), loadBankCharges(), loadIncome() ]);
   renderStats();
   renderRecent();
@@ -678,13 +674,12 @@ async function loadIncome() {
 
 /* ── STATS ── */
 function renderStats() {
-  var now = new Date();
-  var taxStart = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
-  var yearStart = new Date(taxStart, 3, 6); // 6 April
+  /* the company's own accounting period (not the 6 April personal tax year) */
+  var inYr = function(d){ return IGPeriod.inPeriod(d); };
 
-  var income   = _invoices.filter(function(i){ return new Date(i.invoice_date) >= yearStart; }).reduce(function(s,i){ return s + parseFloat(i.total||0); }, 0)
-               + _income.filter(function(m){ return new Date(m.date) >= yearStart; }).reduce(function(s,m){ return s + parseFloat(m.amount||0); }, 0);
-  var expenses = _expenses.filter(function(e){ return new Date(e.date) >= yearStart; }).reduce(function(s,e){ return s + parseFloat(e.amount||0); }, 0);
+  var income   = _invoices.filter(function(i){ return inYr(i.invoice_date); }).reduce(function(s,i){ return s + parseFloat(i.total||0); }, 0)
+               + _income.filter(function(m){ return inYr(m.date); }).reduce(function(s,m){ return s + parseFloat(m.amount||0); }, 0);
+  var expenses = _expenses.filter(function(e){ return inYr(e.date); }).reduce(function(s,e){ return s + parseFloat(e.amount||0); }, 0);
   var profit   = income - expenses;
   /* UK Corporation Tax: 19% Small Profits Rate ≤£50k, marginal relief £50k-£250k, 25% above */
   var tax = 0;
@@ -1345,7 +1340,7 @@ async function dijoGreet() {
   var expenses = parseFloat(document.getElementById('statExpenses').textContent.replace('£',''))||0;
   var profit   = income - expenses;
   var msgs = [
-    'Good '+timeOfDay()+'. Your net profit this tax year is £'+profit.toFixed(2)+'. '+(profit>0?'You\'re on track — keep logging expenses to reduce your tax bill.':'Watch your costs this month — you\'re currently running at a loss.'),
+    'Good '+timeOfDay()+'. Your net profit this accounting year is £'+profit.toFixed(2)+'. '+(profit>0?'You\'re on track — keep logging expenses to reduce your tax bill.':'Watch your costs this month — you\'re currently running at a loss.'),
     'Hello! I\'m Dijo, your accounting AI. I know UK tax law, Companies House obligations, and bookkeeping standards. Ask me anything about your accounts.',
     'Welcome back. You have '+_invoices.length+' invoices on record this year. Don\'t forget to log all business expenses — they reduce your Corporation Tax bill.',
   ];
@@ -1481,6 +1476,7 @@ window.deleteIncome         = deleteIncome;
 window.openInvoiceEditModal = openInvoiceEditModal;
 window.saveInvoiceEdit      = saveInvoiceEdit;
 </script>
+<script src="accounts-period.js"></script>
 <script src="accounts-dashboard.js"></script>
 <script src=accounts-statements.js></script>
 <script src="accounts-bank.js"></script>
