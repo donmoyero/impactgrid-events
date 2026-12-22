@@ -111,6 +111,12 @@
       s:{ gap:16, radius:4, wrap:1160 }
     },
     {
+      id:'lumen-studio', page:'lumen', label:'Lumen Studio', tagline:'Lumen page layout', mode:'dark',
+      c:{ bg:'#0e0c0b', bg2:'#191614', card:'#191614', border:'#2a2622', border2:'#5f584f', text:'#f2f0ec', text2:'#a8a096', text3:'#7d766c', accent:'#f2f0ec', accent2:'#e3dfd8', onAccent:'#191614' },
+      f:{ head:"Georgia,'Times New Roman',serif", headWeight:700, headStyle:'normal', headCase:'none', headTrack:'-.02em', body:"system-ui,-apple-system,'Segoe UI',Roboto,sans-serif", label:F_MONO },
+      s:{ gap:16, radius:4, wrap:1160 }
+    },
+    {
       id:'cimaise', label:'Cimaise', tagline:'White · classic serif', mode:'light',
       c:{ bg:'#ffffff', bg2:'#f5f5f5', card:'#ffffff', border:'#ececec', border2:'#d4d4d4', text:'#111111', text2:'#5f6368', text3:'#9a9da1', accent:'#111111', accent2:'#333333', onAccent:'#ffffff' },
       f:{ head:"'EB Garamond','Cormorant Garamond',serif", headWeight:600, headStyle:'normal', headCase:'none', headTrack:'0', body:F_SANS, label:F_SANS },
@@ -207,10 +213,111 @@
     return out.join('\n');
   }
 
+  /* ── PAGE LAYOUTS ─────────────────────────────────────────────
+     A look with `page` changes the structure of the gallery, not only its
+     colours. Layout adapted from the Lumen template (MIT licence, see
+     LUMEN-LICENSE.txt). Photo cards, selection, downloads and the viewer
+     buttons are the gallery's own, only restyled. */
+  function lumenCSS(look){
+    var S = 'body[data-look="' + look.id + '"]', c = look.c, head = look.f.head;
+    var G = S + ' #photoGrid.photo-grid';
+    var round = 'width:44px;height:44px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.1);color:#fff;';
+    return [
+      S + ' #slideshowWrap{display:none !important;}',
+      S + ' .ig-lumen-hero{max-width:1152px;margin:0 auto;padding:120px 20px 56px;}',
+      S + ' .ig-lumen-eyebrow{font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:' + c.text3 + ';}',
+      S + ' .ig-lumen-hero h1{font-family:' + head + ';font-size:clamp(36px,7vw,72px);line-height:1.06;letter-spacing:-.02em;margin:24px 0 0;max-width:900px;overflow-wrap:anywhere;}',
+      S + ' .ig-lumen-row{display:grid;grid-template-columns:1fr 1.15fr;gap:40px;align-items:end;margin-top:48px;}',
+      S + ' .ig-lumen-row p{max-width:440px;line-height:1.65;color:' + c.text2 + ';margin:0 0 32px;}',
+      S + ' .ig-lumen-cta{display:flex;gap:12px;flex-wrap:wrap;}',
+      S + ' .ig-lumen-cta button{font:inherit;font-weight:600;cursor:pointer;border-radius:99px;padding:14px 28px;border:1px solid ' + c.border2 + ';background:none;color:' + c.text + ';}',
+      S + ' .ig-lumen-cta button:first-child{background:' + c.text + ';border-color:' + c.text + ';color:' + c.bg + ';}',
+      S + ' .ig-lumen-three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start;}',
+      S + ' .ig-lumen-three img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:4px;display:block;}',
+      S + ' .ig-lumen-three img:nth-child(1){margin-top:40px;}',
+      S + ' .ig-lumen-three img:nth-child(3){margin-top:24px;}',
+
+      S + ' #galleryWrap{max-width:1152px;padding:56px 20px 120px;margin:0 auto;}',
+      S + ' #galleryWrap .gallery-header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:24px;border:0;margin-bottom:40px;padding:0;}',
+      S + ' #galleryTitle{font-size:0;}',
+      S + ' #galleryTitle::before{content:"YOUR GALLERY";display:block;font:600 12px ' + look.f.body + ';letter-spacing:.18em;color:' + c.text3 + ';margin-bottom:12px;}',
+      S + ' #galleryTitle::after{content:"The photos";display:block;font-family:' + head + ';font-size:clamp(30px,5vw,48px);}',
+      S + ' .gallery-actions button{border-radius:99px;}',
+
+      G + ':not([style*="display: none"]){display:block !important;columns:3;column-gap:16px;}',
+      G + ' .photo-card{display:block;width:100%;height:auto;aspect-ratio:auto;flex:none;margin:0 0 16px;break-inside:avoid;cursor:zoom-in;}',
+      G + ' .photo-card img{width:100%;height:auto;display:block;transition:opacity .3s;}',
+      G + ' .photo-card:hover img{opacity:.85;}',
+
+      S + ' #lightbox:not(.hidden){background:rgba(0,0,0,.92);backdrop-filter:blur(4px);}',
+      S + ' #lightbox .lightbox-nav{' + round + 'font-size:24px;}',
+      S + ' #lightbox .lightbox-close,' + S + ' #lightbox .lb-fullscreen-btn,' + S + ' #lightbox .lb-btn{border-radius:99px;}',
+      S + ' #lightbox .lb-counter{letter-spacing:.16em;}',
+      S + ' #lightbox .lb-fullscreen-btn{right:110px;}',
+      S + ' #lightbox .lb-btn-dl{background:#f2f0ec;color:#191614;}',
+
+      '@media (max-width:1023px){' + S + ' .ig-lumen-row{grid-template-columns:1fr;}' + G + ':not([style*="display: none"]){columns:2;}}',
+      '@media (max-width:639px){' + S + ' .ig-lumen-hero{padding-top:96px;}' + G + ':not([style*="display: none"]){columns:1;}}'
+    ].join('\n');
+  }
+
+  var lumenWatch = null;
+
+  function removeLumenPage(){
+    if(lumenWatch){ lumenWatch.disconnect(); lumenWatch = null; }
+    var hero = document.querySelector('.ig-lumen-hero');
+    if(hero) hero.parentNode.removeChild(hero);
+  }
+
+  /* Adds the headline block above the photos and keeps it up to date as the
+     gallery page fills in the event name and photos. */
+  function buildLumenPage(){
+    var wrap = document.getElementById('galleryWrap');
+    var grid = document.getElementById('photoGrid');
+    var title = document.getElementById('galleryTitle');
+    if(!wrap || !grid || !title) return;
+    var hero = document.querySelector('.ig-lumen-hero');
+    if(!hero){
+      hero = document.createElement('section');
+      hero.className = 'ig-lumen-hero';
+      hero.innerHTML = '<span class="ig-lumen-eyebrow">ImpactGrid · Your gallery</span><h1></h1>'
+        + '<div class="ig-lumen-row"><div><p>Browse your photos, choose your favourites and save them to your device.</p>'
+        + '<div class="ig-lumen-cta"><button type="button">See the photos</button><button type="button">Download all</button></div></div>'
+        + '<div class="ig-lumen-three"></div></div>';
+      var buttons = hero.querySelectorAll('button');
+      buttons[0].onclick = function(){ wrap.scrollIntoView({ behavior:'smooth' }); };
+      /* uses the gallery's own button, so its rules still apply */
+      buttons[1].onclick = function(){ var b = document.getElementById('downloadAllBtn'); if(b) b.click(); };
+      wrap.parentNode.insertBefore(hero, wrap);
+    }
+    function fill(){
+      hero.querySelector('h1').textContent = title.textContent;
+      var all = document.getElementById('downloadAllBtn');
+      hero.querySelectorAll('button')[1].style.display = (all && all.style.display === 'none') ? 'none' : '';
+      var srcs = Array.prototype.filter.call(grid.querySelectorAll('.photo-card'), function(card){
+        return !card.querySelector('.video-play-badge');
+      }).slice(0,3).map(function(card){ return card.querySelector('img').getAttribute('src'); });
+      var three = hero.querySelector('.ig-lumen-three');
+      if(three.getAttribute('data-srcs') === srcs.join('|')) return;
+      three.setAttribute('data-srcs', srcs.join('|'));
+      three.textContent = '';
+      srcs.forEach(function(src){ var img = document.createElement('img'); img.src = src; img.alt = ''; three.appendChild(img); });
+    }
+    fill();
+    if(!lumenWatch){
+      lumenWatch = new MutationObserver(fill);
+      lumenWatch.observe(grid, { childList:true });
+      lumenWatch.observe(title, { childList:true, characterData:true, subtree:true });
+      var all = document.getElementById('downloadAllBtn');
+      if(all) lumenWatch.observe(all, { attributes:true, attributeFilter:['style'] });
+    }
+  }
+
   /* Applies (or clears) a look on the current page. Safe to call repeatedly. */
   function applyGalleryLook(id){
     var look = galleryLookById(id);
     var tag  = document.getElementById('ig-look-css');
+    if(!look || look.page !== 'lumen') removeLumenPage();
     if(!look){
       if(tag) tag.parentNode.removeChild(tag);
       document.body.removeAttribute('data-look');
@@ -221,8 +328,9 @@
       tag.id = 'ig-look-css';
       document.head.appendChild(tag);
     }
-    tag.textContent = galleryLookCSS(look);
+    tag.textContent = galleryLookCSS(look) + (look.page === 'lumen' ? '\n' + lumenCSS(look) : '');
     document.body.setAttribute('data-look', look.id);
+    if(look.page === 'lumen') buildLumenPage();
     return look;
   }
 
