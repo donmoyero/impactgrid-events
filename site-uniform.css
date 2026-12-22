@@ -35,3 +35,9 @@ html body .h-rate b{font-size:26px}
 html body .h-cta .h-btn--solid{background:#206bc4;border-color:#206bc4;color:#fff}
 html body .h-cta .h-btn--solid *{color:#fff}
 html body .h-cta .h-eyebrow{color:#fff}
+
+/* Same letter shapes at every size as the admin's small text */
+html body, html body *{font-optical-sizing:none!important;font-variation-settings:'opsz' 14!important}
+html body :is(.h-hero h1,.h-cta h2){font-weight:600;letter-spacing:normal}
+html body .h-cta h2{font-size:clamp(30px,3vw,48px)}
+html body #ig-footer h4{text-transform:none!important;letter-spacing:normal!important;font-weight:600!important;font-size:14px!important}
