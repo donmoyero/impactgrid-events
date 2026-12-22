@@ -219,6 +219,75 @@
     return [base].concat(css, wide).join('\n');
   }
 
+  /* Story, Folio and Premium: simpler versions of PicPeak's layouts
+     (MIT, see PICPEAK-LICENSE.txt), with a cover above the photos. */
+  var SERIF = Object.assign({}, PP.f, { head:F_SERIF, headWeight:500 });
+  [['story','Story','Cover, then large and paired photos','light','#faf8f5','#211d19'],
+   ['folio','Folio','Title page and spacious album','light','#f4f4f1','#1c1c1a'],
+   ['premium','Premium','Full-width cover on black','dark','#0b0b0b','#f5f2ec']].forEach(function(x){
+    var c = Object.assign({}, PP.c, { bg:x[4], text:x[5] });
+    if(x[3] === 'dark') Object.assign(c, { bg2:'#171717', card:'#171717', border:'#262626', border2:'#444444', text2:'#b8b3aa', text3:'#837e76', accent:'#d8c7a3', accent2:'#e5d7b8', onAccent:'#0b0b0b' });
+    GALLERY_LOOKS.push({ id:'pc-' + x[0], page:'pc-' + x[0], label:x[1], tagline:x[2], mode:x[3], c:c, f:SERIF, s:PP.s });
+  });
+
+  function pcCSS(look){
+    var S = 'body[data-look="' + look.id + '"]', c = look.c;
+    var G = S + ' #photoGrid.photo-grid', on = G + ':not([style*="display: none"])';
+    var card = G + ' .photo-card', img = card + ' img', H = S + ' .ig-cover';
+    var base = [S + ' #slideshowWrap{display:none !important;}',
+      H + ' h1{font-family:' + look.f.head + ';font-weight:500;font-size:clamp(36px,7vw,84px);line-height:1.1;margin:0;overflow-wrap:anywhere;}',
+      H + ' img{display:block;width:100%;object-fit:cover;}',
+      card + '{box-sizing:border-box;position:relative;margin:0;width:auto;height:auto;min-height:0;flex:none;overflow:hidden;cursor:pointer;transform:none;border-radius:0;}',
+      G + ' .empty-state{grid-column:1/-1;column-span:all;}'];
+    var css = {
+      'pc-story': [H + '{position:relative;text-align:center;padding-top:72px;}', H + ' img{height:72vh;}', H + ' h1{padding:40px 20px 0;}',
+        S + ' #galleryWrap{max-width:980px;}',
+        on + '{display:grid !important;grid-template-columns:1fr 1fr;gap:20px;}',
+        card + '{aspect-ratio:4/5;}', card + ':nth-child(3n+1){grid-column:1/-1;aspect-ratio:3/2;}',
+        img + '{width:100%;height:100%;object-fit:cover;display:block;}',
+        '@media (max-width:639px){' + on + '{gap:8px;}' + H + ' img{height:60vh;}}'],
+      'pc-folio': [H + '{display:flex;flex-direction:column;align-items:center;text-align:center;padding:140px 20px 24px;gap:40px;}',
+        H + ' img{max-width:760px;aspect-ratio:3/2;box-sizing:border-box;padding:14px;background:#fff;border:1px solid ' + c.border2 + ';}',
+        on + '{display:block !important;columns:3;column-gap:32px;}',
+        card + '{display:block;width:100%;aspect-ratio:auto;margin:0 0 32px;break-inside:avoid;}', img + '{width:100%;height:auto;display:block;}',
+        '@media (max-width:1023px){' + on + '{columns:2;column-gap:14px;}' + card + '{margin-bottom:14px;}}'],
+      'pc-premium': [H + '{position:relative;height:92vh;}', H + ' img{height:100%;}',
+        H + ' h1{position:absolute;left:0;right:0;bottom:0;padding:120px 6vw 48px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));}',
+        S + ' #galleryWrap{max-width:none;padding-left:8px;padding-right:8px;}',
+        on + '{display:block !important;columns:4;column-gap:6px;}',
+        card + '{display:block;width:100%;aspect-ratio:auto;margin:0 0 6px;break-inside:avoid;}', img + '{width:100%;height:auto;display:block;}',
+        '@media (max-width:1023px){' + on + '{columns:3;}}', '@media (max-width:639px){' + on + '{columns:2;}' + H + '{height:80vh;}}']
+    }[look.page];
+    return base.concat(css).join('\n');
+  }
+
+  var coverWatch = null;
+  function cover(on){
+    if(coverWatch){ coverWatch.disconnect(); coverWatch = null; }
+    var old = document.querySelector('.ig-cover');
+    if(old) old.parentNode.removeChild(old);
+    var wrap = document.getElementById('galleryWrap'), grid = document.getElementById('photoGrid'), title = document.getElementById('galleryTitle');
+    if(!on || !wrap || !grid || !title) return;
+    var el = document.createElement('section');
+    el.className = 'ig-cover';
+    var pic = document.createElement('img'), name = document.createElement('h1');
+    pic.alt = '';
+    el.appendChild(pic); el.appendChild(name);
+    wrap.parentNode.insertBefore(el, wrap);
+    function fill(){
+      name.textContent = title.textContent;
+      var first = Array.prototype.filter.call(grid.querySelectorAll('.photo-card'), function(card){ return !card.querySelector('.video-play-badge'); })[0];
+      var src = first ? first.querySelector('img').getAttribute('src') : '';
+      if(src){ if(pic.getAttribute('src') !== src) pic.src = src; pic.style.display = ''; }
+      else { pic.removeAttribute('src'); pic.style.display = 'none'; el.style.height = 'auto'; name.style.position = 'static'; name.style.color = 'inherit'; name.style.background = 'none'; return; }
+      el.style.height = ''; name.style.position = ''; name.style.color = ''; name.style.background = '';
+    }
+    fill();
+    coverWatch = new MutationObserver(fill);
+    coverWatch.observe(grid, { childList:true });
+    coverWatch.observe(title, { childList:true, characterData:true, subtree:true });
+  }
+
   /* EB Garamond (Cimaise look) is not in the pages' own font links. */
   var font = document.createElement('link');
   font.rel = 'stylesheet';
@@ -409,6 +478,7 @@
     if(!look || look.page !== 'lumen') removeLumenPage();
     carouselButtons(!!look && look.page === 'pp-carousel');
     if(!look){
+      cover(false);
       if(tag) tag.parentNode.removeChild(tag);
       document.body.removeAttribute('data-look');
       return null;
@@ -420,8 +490,10 @@
     }
     tag.textContent = galleryLookCSS(look) + (look.page === 'lumen' ? '\n' + lumenCSS(look) : '')
       + (/^pp-/.test(look.page || '') ? '\n' + ppCSS(look) : '')
-      + (/^cm-/.test(look.page || '') ? '\n' + cmCSS(look) : '');
+      + (/^cm-/.test(look.page || '') ? '\n' + cmCSS(look) : '')
+      + (/^pc-/.test(look.page || '') ? '\n' + pcCSS(look) : '');
     document.body.setAttribute('data-look', look.id);
+    cover(/^pc-/.test(look.page || ''));
     if(look.page === 'lumen') buildLumenPage();
     return look;
   }
