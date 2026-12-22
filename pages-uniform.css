@@ -1,0 +1,12 @@
+/* One style for the menu and public pages. Remove the <link> lines to undo. */
+html body, html body *{font-optical-sizing:none!important;font-variation-settings:'opsz' 14!important}
+html body :is(div,p,a,span,b,i,em,strong,small,label,li,h1,h2,h3,h4,h5,h6,button,input,select,textarea,blockquote){font-family:'DM Sans',sans-serif!important}
+html body :is(h1,h2,h3,h4){font-weight:600!important;letter-spacing:normal!important;text-transform:none!important}
+html body main :is([class*="eyebrow"],[class*="kicker"],[class*="label"],[class*="tag"]), html body #ig-footer h4{text-transform:none!important;letter-spacing:normal!important}
+/* Menu */
+html body .nav a, html body .nav button{letter-spacing:normal;text-transform:none}
+html body .nav .nav-links a, html body .nav-book-btn, html body .nav-dd-btn, html body .nav-mega{border-radius:4px}
+html body .nav-book-btn{background:#206bc4;border-color:#206bc4;color:#fff}
+/* Buttons and boxes */
+html body :is(.bk-btn,.cal-btn,.post-cta-btn,.share-btn,.post-listen-btn,.comment-submit-btn,.sv-card,.related-card,.cal-card,input,select,textarea){border-radius:4px!important}
+html body :is(.bk-btn-primary,.post-cta-btn,.comment-submit-btn){background:#206bc4!important;border-color:#206bc4!important;color:#fff!important}
