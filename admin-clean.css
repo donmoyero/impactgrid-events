@@ -29,3 +29,18 @@ html body .main{background:var(--ac-bg)}
 #page-overview .quick-ico:empty{display:none}
 #page-overview .quick-card{padding:12px 14px;text-align:left}
 #page-overview .quick-title{font:600 14px/1.4 var(--fb);color:var(--ac-text)!important}
+
+/* All Events + Bookings */
+:is(#page-events,#page-bookings){color:var(--ac-text)}
+:is(#page-events,#page-bookings) .page-title{font:600 22px/1.3 var(--fb);letter-spacing:0;color:var(--ac-text)}
+:is(#page-events,#page-bookings) .page-title::after{display:none}
+:is(#page-events,#page-bookings) .page-sub{color:var(--ac-muted)}
+:is(#page-events,#page-bookings) :is(.card,.stat-card,.cal-card){background:var(--ac-card);border:1px solid var(--ac-line);border-radius:4px;box-shadow:none;transform:none}
+:is(#page-events,#page-bookings) :is(.card-head h2,.cal-month){font:600 14px/1.4 var(--fb);letter-spacing:0;color:var(--ac-text)}
+:is(#page-events,#page-bookings) .stat-label{color:var(--ac-muted)!important;text-transform:none;letter-spacing:0;font:500 12px/1.4 var(--fb)}
+#page-bookings .stat-val{color:var(--ac-text)!important;font:600 24px/1.3 var(--fb)}
+:is(#page-events,#page-bookings) th{background:var(--ac-bg);color:var(--ac-muted);text-transform:none;letter-spacing:0;font:600 12px/1.4 var(--fb)}
+:is(#page-events,#page-bookings) td{border-color:var(--ac-line);padding-top:8px;padding-bottom:8px}
+:is(#page-events,#page-bookings) .btn{border-radius:4px;box-shadow:none;transform:none}
+:is(#page-events,#page-bookings) .btn-gold{background:var(--ac);border-color:var(--ac);color:#fff}
+:is(#page-events,#page-bookings) .btn-ghost{background:var(--ac-card);border:1px solid var(--ac-line);color:var(--ac-text)}
