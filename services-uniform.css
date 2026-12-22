@@ -1,0 +1,15 @@
+/* Services page only */
+html body .sv-header{max-width:1220px!important;padding:28px 40px 20px!important}
+html body .divider{display:none!important}
+html body .sv-card{border:1px solid #e3e7ee;border-radius:4px;box-shadow:none;transform:none}
+html body .sv-card:hover{border-color:#111}
+html body .sv-card-img-wrap{aspect-ratio:5/3!important;height:auto!important;padding:0!important}
+html body .sv-card-img-wrap img{width:100%!important;height:100%!important;object-fit:cover!important}
+html body .sv-card-desc{font-size:14px!important;font-weight:400!important;line-height:1.55;color:#626976}
+html body .sv-card-price{background:#f1f1f1;color:#111}
+html body .sv-card :is(.sv-card-view,.sv-card-view *){color:#111!important}
+html body .sv-modal-book{background:#111!important;color:#fff!important;border-radius:4px!important}
+html[data-theme="dark"] body .sv-card :is(.sv-card-view,.sv-card-view *){color:#f2f2f2!important}
+html body .sv-header{width:calc(100% - 80px);max-width:1140px!important;padding:28px 0 16px!important;box-sizing:border-box}
+html body .sv-section h2{font-size:22px!important;text-align:left!important}
+html[data-theme="light"] body .sv-headline, html body .sv-headline{opacity:1}

@@ -18,8 +18,8 @@ html body .h-btn{font-weight:600;font-size:14px}
 
 /* Admin standard below the photo opening */
 html body, html body :is(div,p,a,span,b,i,em,strong,small,label,li,h1,h2,h3,h4,h5,h6,button,input,select,textarea,blockquote){font-family:'DM Sans',sans-serif!important}
-html{--u-bg:#f6f8fb;--u-card:#fff;--u-line:#e3e7ee;--u-text:#1d273b;--u-muted:#626976;--u-ac:#206bc4}
-html[data-theme="dark"]{--u-bg:#151f2c;--u-card:#1b2636;--u-line:#2c3a4f;--u-text:#e6eaf0;--u-muted:#9aa6b8;--u-ac:#206bc4}
+html{--u-bg:#f6f8fb;--u-card:#fff;--u-line:#e3e7ee;--u-text:#1d273b;--u-muted:#626976;--u-ac:#111}
+html[data-theme="dark"]{--u-bg:#151f2c;--u-card:#1b2636;--u-line:#2c3a4f;--u-text:#e6eaf0;--u-muted:#9aa6b8;--u-ac:#111}
 html body .h-hero h1{font-size:clamp(34px,3.4vw,48px)}
 html body .h-hero .h-btn--solid{background:var(--u-ac);border-color:var(--u-ac);color:#fff}
 html body :is(.h-stats,.h-services,.h-events,.h-how,.h-reviews,.h-partners){background:var(--u-bg);color:var(--u-text);padding-top:32px;padding-bottom:32px;border-bottom:1px solid var(--u-line);--h-ink:var(--u-text);--h-ink-2:var(--u-muted);--h-mute:var(--u-muted);--h-line:var(--u-line);--h-gold:var(--u-ac)}
@@ -32,7 +32,7 @@ html body .h-work-card{background:var(--u-card)}
 html body :is(.h-svc,.h-step,.h-work-body) h3{font-size:16px;line-height:1.4}
 html body :is(.h-svc,.h-step) p, html body :is(.h-work-text,.h-quote blockquote,.h-services-head p){font-size:14px;line-height:1.5}
 html body .h-rate b{font-size:26px}
-html body .h-cta .h-btn--solid{background:#206bc4;border-color:#206bc4;color:#fff}
+html body .h-cta .h-btn--solid{background:#111;border-color:#111;color:#fff}
 html body .h-cta .h-btn--solid *{color:#fff}
 html body .h-cta .h-eyebrow{color:#fff}
 
@@ -41,3 +41,4 @@ html body, html body *{font-optical-sizing:none!important;font-variation-setting
 html body :is(.h-hero h1,.h-cta h2){font-weight:600;letter-spacing:normal}
 html body .h-cta h2{font-size:clamp(30px,3vw,48px)}
 html body #ig-footer h4{text-transform:none!important;letter-spacing:normal!important;font-weight:600!important;font-size:14px!important}
+html body .h-hero .h-btn--solid, html body .h-cta .h-btn--solid{border:1px solid #fff}
