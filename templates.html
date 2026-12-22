@@ -50,6 +50,8 @@ main{flex:1;height:auto;min-height:0}
 #tabs a:hover{background:var(--card)}
 #tabs a.on{background:var(--text);color:var(--bg)}
 @media(max-width:1000px){body{display:block;height:auto}}
+html.embed header h1,html.embed header a,html.embed #tabs{display:none}
+html.embed header{justify-content:flex-end;padding:6px 18px}
 </style>
 </head>
 <body>
@@ -98,6 +100,8 @@ main{flex:1;height:auto;min-height:0}
     ['Noir','noir','justified','fade'], ['Linen','linen','masonry','fade'],
     ['Forest','forest','collage','zoom'], ['Blush','blush','masonry','slide']
   ];
+  var embed = new URLSearchParams(location.search).has('embed') && window.parent !== window;
+  if(embed) document.documentElement.classList.add('embed');
   var events = [], picked = new Set(), current = null, fallback = STOCK, db;
 
   function el(tag, cls, text){ var n=document.createElement(tag); if(cls) n.className=cls; if(text) n.textContent=text; return n; }
@@ -144,7 +148,7 @@ main{flex:1;height:auto;min-height:0}
       cb.onclick=function(x){ x.stopPropagation(); cb.checked?picked.add(e.id):picked.delete(e.id); count(); };
       info.appendChild(el('small',null, e.design ? 'Custom design' : 'Studio default'));
       row.append(cb,info);
-      row.onclick=function(){ open(e); };
+      row.onclick=function(){ if(embed && e!==current) parent.igOpenEvent(e.id); else open(e); };
       $('events').appendChild(row);
     });
     if(!$('events').children.length) $('events').textContent='No events found.';
@@ -204,6 +208,7 @@ main{flex:1;height:auto;min-height:0}
       for(var id of ids){
         await db.collection('events').doc(id).update({design:design});
         events.find(function(e){ return e.id===id; }).design=design;
+        if(embed && parent._mgEventData && parent._mgEventData.id===id) parent._mgEventData.design=design;
         say('Saved '+(++done)+' of '+ids.length);
       }
     }catch(e){ say('Saved '+done+' of '+ids.length+'. Failed: '+e.message); }
