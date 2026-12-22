@@ -87,15 +87,11 @@
   });
 })();
 
-/* Design tab and "Edit Design" open the Templates page; the other tabs work as before. */
+/* Design is shown inside the gallery page by manage-workspace.js. */
 (function(){
   var original = window.mgSwitchTab;
   if(!original) return;
   window.mgSwitchTab = function(tab){
-    if(tab === 'design' && window._mgEventId){
-      location.href = 'templates.html?event=' + encodeURIComponent(window._mgEventId);
-      return;
-    }
     return original.apply(this, arguments);
   };
 
