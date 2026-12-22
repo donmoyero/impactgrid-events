@@ -88,3 +88,20 @@ html body .main{background:var(--ac-bg)}
 :is(#page-eventactivity,#page-reviews) :is(input:not([type=checkbox],[type=radio],[type=file]),select){height:36px;border-radius:4px;border:1px solid var(--ac-line);padding-top:0;padding-bottom:0}
 :is(#page-eventactivity,#page-reviews) th{background:var(--ac-bg);color:var(--ac-muted);text-transform:none;letter-spacing:0;font:600 12px/1.4 var(--fb)}
 :is(#page-eventactivity,#page-reviews) td{border-color:var(--ac-line);vertical-align:middle}
+
+/* All remaining admin pages */
+.main .page{color:var(--ac-text)}
+.main .page .page-title{font:600 22px/1.3 var(--fb);letter-spacing:0;color:var(--ac-text)}
+.main .page .page-title::after{display:none}
+.main .page .page-sub{color:var(--ac-muted)}
+.main .page :is(.card,.stat-card,.quick-card,.cal-card){background-color:var(--ac-card);border:1px solid var(--ac-line);border-radius:4px;box-shadow:none;transform:none}
+.main .page .card-head h2{font:600 14px/1.4 var(--fb);letter-spacing:0;color:var(--ac-text)}
+.main .page :is(.field-label,.stat-label){text-transform:none;letter-spacing:0;font:600 12px/1.4 var(--fb)}
+.main .page .btn{min-height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;box-shadow:none;transform:none}
+.main .page .btn-gold{background:var(--ac);border-color:var(--ac);color:#fff}
+.main .page .btn-ghost{background:var(--ac-card);border:1px solid var(--ac-line);color:var(--ac-text)}
+.main .page .mg-tab.btn-gold,.main .page .btn-ghost.active{background:var(--ac-soft);color:var(--ac);border-color:var(--ac)}
+.main .page :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],[type=range]),select){min-height:36px;border-radius:4px}
+.main .page :is(textarea,.upload-zone,.hint-box){border-radius:4px}
+.main .page th{background:var(--ac-bg);color:var(--ac-muted);text-transform:none;letter-spacing:0;font:600 12px/1.4 var(--fb)}
+.main .page td{border-color:var(--ac-line);vertical-align:middle}
