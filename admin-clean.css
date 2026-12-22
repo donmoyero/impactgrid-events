@@ -44,3 +44,11 @@ html body .main{background:var(--ac-bg)}
 :is(#page-events,#page-bookings) .btn{border-radius:4px;box-shadow:none;transform:none}
 :is(#page-events,#page-bookings) .btn-gold{background:var(--ac);border-color:var(--ac);color:#fff}
 :is(#page-events,#page-bookings) .btn-ghost{background:var(--ac-card);border:1px solid var(--ac-line);color:var(--ac-text)}
+
+/* All Events: even action buttons and rows */
+#page-events td,#page-events th{vertical-align:middle;padding:12px 9px}
+#page-events td:first-child{min-width:170px;font-size:14px}
+#page-events .td-actions{display:grid;grid-template-columns:repeat(2,112px);gap:8px;justify-content:start}
+#page-events .td-actions>*{width:100%;height:34px;margin:0;padding:0 8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid var(--ac-line);border-radius:4px}
+#page-events .td-actions>.btn-gold{border-color:var(--ac)}
+#page-events .td-actions>.btn-red{color:#d63939;background:var(--ac-card);border-color:#f0b4b4}
