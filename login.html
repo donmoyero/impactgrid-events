@@ -61,6 +61,11 @@ label{display:block;font-size:14px;margin-bottom:16px;}
 .done .submit{text-decoration:none;margin-top:28px;}
 @media(max-width:480px){.row2{grid-template-columns:1fr;gap:0;}}
 
+html body,html body :is(h1,button,input){font-family:'DM Sans',sans-serif}
+img.logo{object-fit:contain;background:none;padding:0}
+html body :is(.btn,input){border-radius:4px}
+html body{background:#f6f8fb}
+html body .btn{border:1px solid #e3e7ee}
 </style>
 <script src="christmas.js?v=20261211-all" defer></script>
 </head>
@@ -72,7 +77,7 @@ label{display:block;font-size:14px;margin-bottom:16px;}
 
   <main>
     <div class="col">
-      <div class="logo">IG</div>
+      <img class="logo" src="logo.png" alt="Impact Grid"/>
       <h1>Welcome back</h1>
       <p class="sub">Sign in to your Impact Grid account.</p>
 

@@ -1,3 +1,8 @@
 /* Same corners and button sizes on the homepage. Remove its <link> in index.html to undo. */
 html body .h-btn{border-radius:4px;min-height:44px;min-width:168px;justify-content:center;box-shadow:none}
 html body .h-work-card,html body .h-work-card img,html body main [class*="card"]{border-radius:4px}
+
+/* One font everywhere: DM Sans, as in the admin */
+:root{--fd:'DM Sans',sans-serif!important;--fb:'DM Sans',sans-serif!important}
+html body{--h-display:'DM Sans',sans-serif;--h-sans:'DM Sans',sans-serif}
+html body :is(h1,h2,h3,h4){font-family:'DM Sans',sans-serif}

@@ -58,3 +58,8 @@ body.embed .sf-wrap{margin:0;padding:0;}
 .sf-center .sf-logo{margin:0 auto 16px;}
 .sf-foot{font-size:13px;margin-top:14px;}
 .sf-foot a{text-decoration:underline;}
+
+/* Match the admin: one font, square-ish corners */
+:root{--fd:'DM Sans',sans-serif!important;--fb:'DM Sans',sans-serif!important}
+html body :is(h1,h2,h3,h4){font-family:'DM Sans',sans-serif}
+html body :is(button,input,select,textarea,.btn){font-family:'DM Sans',sans-serif;border-radius:4px}

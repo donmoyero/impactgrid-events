@@ -228,7 +228,7 @@
     #ig-chat-header-name {
       font-size: 13px; font-weight: 700;
       color: #fff;
-      font-family: 'Syne', 'DM Sans', sans-serif;
+      font-family: 'DM Sans', sans-serif;
       letter-spacing: -0.01em;
     }
     #ig-chat-header-status {
