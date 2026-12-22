@@ -6,3 +6,12 @@ html body .h-work-card,html body .h-work-card img,html body main [class*="card"]
 :root{--fd:'DM Sans',sans-serif!important;--fb:'DM Sans',sans-serif!important}
 html body{--h-display:'DM Sans',sans-serif;--h-sans:'DM Sans',sans-serif}
 html body :is(h1,h2,h3,h4){font-family:'DM Sans',sans-serif}
+
+/* Homepage type styled like the admin: semibold headings, normal spacing, no spaced capitals */
+html body :is(h1,h2,h3,h4){font-weight:600;letter-spacing:-.01em}
+html body .h-hero h1{font-weight:600;letter-spacing:-.01em;font-size:clamp(44px,5.2vw,88px);line-height:1.1}
+html body [class*="h-"]{text-transform:none;letter-spacing:normal}
+html body .h-eyebrow{font-weight:600;font-size:14px;letter-spacing:normal;text-transform:none}
+html body .h-rate b{font-weight:600;letter-spacing:normal}
+html body .h-stars{letter-spacing:2px}
+html body .h-btn{font-weight:600;font-size:14px}
