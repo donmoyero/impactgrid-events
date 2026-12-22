@@ -69,7 +69,7 @@ input,textarea{width:100%;padding:11px;border-radius:8px;border:1px solid #8884;
 <script>
 var API = 'https://impactgrid-events-api.onrender.com/api/proofing';
 var Q = new URLSearchParams(location.search), SLUG = Q.get('g') || '', CODE = '';
-var photos = [], picked = new Set(), LIMIT = 0, cur = 0, CLOSED = '', meta = {}, EXTRA_PRICE = 1;
+var photos = [], picked = new Set(), LIMIT = 0, cur = 0, CLOSED = '', meta = {};
 function $(i){ return document.getElementById(i); }
 function toast(t){ var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function(){ e.style.display = 'none'; }, 2600); }
 
@@ -83,9 +83,8 @@ async function start(code){
     var fn = String(d.clientName || '').trim().split(/\s+/)[0];
     $('welcome').textContent = d.welcome || (fn ? 'Hi ' + fn + ', pick your favourites' : 'Pick your favourites');
     (d.selected || []).forEach(function(id){ if(photos.some(function(p){ return p.id === id; })) picked.add(id); });
-    EXTRA_PRICE = d.extraPrice || 1; (d.picks || []).forEach(function(p){ meta[p.id] = { kind:p.kind, comment:p.comment }; });
+    (d.picks || []).forEach(function(p){ meta[p.id] = { kind:p.kind, comment:p.comment }; });
     $('limitBox').textContent = LIMIT ? 'You have a limit of ' + LIMIT + ' picture' + (LIMIT > 1 ? 's' : '') + '.' : 'Pick the pictures you want edited.';
-    if(LIMIT) $('limitBox').textContent += ' Extras are £' + EXTRA_PRICE + ' each.';
     if(d.pickBy) $('limitBox').textContent += ' Pick by ' + new Date(d.pickBy + 'T12:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'long'}) + '.';
     if(CLOSED) $('limitBox').textContent = CLOSED;
     render(); $('msg').style.display = 'none'; $('app').style.display = 'block';
@@ -103,8 +102,8 @@ function render(){
   count();
 }
 function count(){
-  $('count').innerHTML = '<b>' + picked.size + '</b>' + (LIMIT ? ' of ' + LIMIT : '') + ' picked' + (LIMIT && picked.size > LIMIT ? ' · ' + (picked.size - LIMIT) + ' extra = £' + (picked.size - LIMIT) * EXTRA_PRICE : '');
-  $('submitBtn').disabled = !picked.size || !!CLOSED;
+  $('count').innerHTML = '<b>' + picked.size + '</b>' + (LIMIT ? ' of ' + LIMIT : '') + ' picked' + (LIMIT && picked.size > LIMIT ? ' · please remove ' + (picked.size - LIMIT) : '');
+  $('submitBtn').disabled = !picked.size || !!CLOSED || (LIMIT > 0 && picked.size > LIMIT);
   var b = $('lbPick'); if(b && photos[cur]) b.textContent = picked.has(photos[cur].id) ? '✓ Picked (tap to remove)' : 'Pick this one';
   syncMeta();
 }
@@ -112,7 +111,7 @@ function toggle(i){
   if(CLOSED){ toast(CLOSED); return; }
   var id = photos[i].id;
   if(picked.has(id)) picked.delete(id);
-  else { if(LIMIT && picked.size >= LIMIT && !confirm('You have used your ' + LIMIT + ' included pictures. Add this one as an extra for £' + EXTRA_PRICE + '?')) return; picked.add(id); }
+  else { if(LIMIT && picked.size >= LIMIT){ toast('You can only pick ' + LIMIT + ' picture' + (LIMIT > 1 ? 's' : '') + '. Remove one to choose another.'); return; } picked.add(id); }
   var el = document.querySelector('.ph[data-i="' + i + '"]'); if(el) el.classList.toggle('sel', picked.has(id));
   count(); saveDraft();
 }
@@ -159,7 +158,7 @@ function saveDraft(){
 
 function openSubmit(){
   var m = document.createElement('div'); m.className = 'modal'; m.id = 'sm';
-  m.innerHTML = '<div><h3 style="margin:0 0 6px">Submit your picks</h3><div style="font-size:13px;margin-bottom:10px">' + picked.size + ' picture' + (picked.size > 1 ? 's' : '') + ' selected.' + (LIMIT && picked.size > LIMIT ? ' <b>' + (picked.size - LIMIT) + ' extra = £' + (picked.size - LIMIT) * EXTRA_PRICE + '</b> (invoiced separately).' : '') + '</div>'
+  m.innerHTML = '<div><h3 style="margin:0 0 6px">Submit your picks</h3><div style="font-size:13px;margin-bottom:10px">' + picked.size + ' picture' + (picked.size > 1 ? 's' : '') + ' selected.</div>'
     + '<input id="sn" placeholder="Your name"/><input id="se" type="email" placeholder="Your email"/><textarea id="so" rows="3" placeholder="Note (optional)"></textarea>'
     + '<div id="sx" style="color:var(--red);font-size:12px;min-height:16px"></div>'
     + '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="p" style="background:#8883;color:inherit" onclick="$(\'sm\').remove()">Back</button><button class="p" id="sg" onclick="send()">Submit</button></div></div>';
