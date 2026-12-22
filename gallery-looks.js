@@ -294,6 +294,11 @@
   font.href = 'https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&display=swap';
   document.head.appendChild(font);
 
+  /* Retired looks: hidden from the pickers, still defined so galleries already
+     using one look the same. */
+  var OLD = ['classic','airy','editorial','cinematic','midnight','vibrant','noir','linen','forest','blush','lumen','cimaise','picpeak'];
+  GALLERY_LOOKS.forEach(function(l){ l.old = OLD.indexOf(l.id) !== -1; });
+
   var BY_ID = {};
   GALLERY_LOOKS.forEach(function(l){ BY_ID[l.id] = l; });
 

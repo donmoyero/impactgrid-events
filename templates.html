@@ -85,7 +85,7 @@ html.embed header{justify-content:flex-end;padding:6px 18px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="supabase-config.js"></script>
 <script src="ig-db.js?v=20261113"></script>
-<script src="gallery-looks.js?v=20261222b"></script>
+<script src="gallery-looks.js?v=20261222c"></script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -93,14 +93,8 @@ html.embed header{justify-content:flex-end;padding:6px 18px}
   var STOCK = {look_id:'',layout_style:'grid',transition_style:'fade',background_type:'color',background_value:'#0f1020'};
   /* name, look, layout, transition */
   var TEMPLATES = [
-    ['Original','','grid','fade'], ['Wedding Classic','classic','masonry','fade'],
-    ['Fine Art','airy','justified','fade'], ['Magazine','editorial','collage','slide'],
-    ['Premiere','cinematic','justified','zoom'], ['After Dark','midnight','masonry','zoom'],
-    ['Party','vibrant','grid','slide'], ['Reel','cinematic','filmstrip','slide'],
-    ['Noir','noir','justified','fade'], ['Linen','linen','masonry','fade'],
-    ['Forest','forest','collage','zoom'], ['Blush','blush','masonry','slide'],
-    ['Lumen','lumen','masonry','fade'], ['Lumen Studio','lumen-studio','masonry','fade'], ['Cimaise','cimaise','masonry','fade'],
-    ['PicPeak','picpeak','grid','fade'],
+    ['Original','','grid','fade'],
+    ['Lumen Studio','lumen-studio','masonry','fade'],
     ['PicPeak Grid','pp-grid','grid','fade'], ['PicPeak Masonry','pp-masonry','masonry','fade'],
     ['PicPeak Mosaic','pp-mosaic','grid','fade'], ['PicPeak Carousel','pp-carousel','grid','slide'],
     ['Magazine Split','cm-split','grid','fade'], ['Gallery Wall','cm-wall','masonry','fade'],
@@ -114,12 +108,18 @@ html.embed header{justify-content:flex-end;padding:6px 18px}
   function el(tag, cls, text){ var n=document.createElement(tag); if(cls) n.className=cls; if(text) n.textContent=text; return n; }
   function say(t){ $('msg').textContent = t; }
   function options(id, list){ list.forEach(function(o){ $(id).add(new Option(o[1], o[0])); }); }
-  options('look_id', [['','Original']].concat(GALLERY_LOOKS.map(function(l){ return [l.id,l.label]; })));
+  options('look_id', [['','Original']].concat(GALLERY_LOOKS.filter(function(l){ return !l.old; }).map(function(l){ return [l.id,l.label]; })));
   options('layout_style', [['grid','Grid'],['masonry','Masonry'],['justified','Justified rows'],['collage','Collage'],['filmstrip','Filmstrip']]);
   options('transition_style', [['fade','Fade'],['slide','Slide'],['zoom','Zoom'],['none','Instant']]);
 
   function read(){ var d={}; FIELDS.forEach(function(f){ d[f]=$(f).value.trim(); }); return d; }
-  function fill(d){ d=Object.assign({},STOCK,d); FIELDS.forEach(function(f){ $(f).value=d[f]; }); mark(); }
+  /* an event still on a retired look keeps it listed, so saving does not wipe it */
+  function keepOld(id){
+    var sel=$('look_id'), prev=sel.querySelector('option[data-old]'), look=galleryLookById(id);
+    if(prev) prev.remove();
+    if(look && look.old){ var o=new Option(look.label+' (old)', look.id); o.setAttribute('data-old','1'); sel.add(o); }
+  }
+  function fill(d){ d=Object.assign({},STOCK,d); keepOld(d.look_id); FIELDS.forEach(function(f){ $(f).value=d[f]; }); mark(); }
   function send(){ var w=$('frame').contentWindow; if(w) w.postMessage({type:'ig-mg-draft',draft:{design:read()}}, location.origin); }
   function mark(){
     Array.prototype.forEach.call($('tpls').children, function(b,i){

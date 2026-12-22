@@ -466,9 +466,9 @@ function tplRenderCards(containerId, inputId, styles, miniFn, thumbClass){
 /* ── LOOK cards (Phase 4c) ─────────────────────────────────────────
    Looks are defined once in gallery-looks.js (window.GALLERY_LOOKS) and
    shared with event.html. '' = "Original" (the per-event-type skin). */
-function tplLookList(){
+function tplLookList(current){
   var list = [{ value:'', label:'Original', tagline:'Event-type style' }];
-  (window.GALLERY_LOOKS || []).forEach(function(l){ list.push({ value:l.id, label:l.label, tagline:l.tagline }); });
+  (window.GALLERY_LOOKS || []).forEach(function(l){ if(l.old && l.id !== current) return; list.push({ value:l.id, label:l.label, tagline:l.tagline }); });
   return list;
 }
 function tplLookLabel(id){
@@ -511,7 +511,7 @@ function tplApplyLookDefaults(id){
 function tplRenderPickers(){
   tplRenderCards('tpl-layout-cards',     'tpl-layout',     LAYOUT_STYLES,     tplMiniLayout);
   tplRenderCards('tpl-transition-cards', 'tpl-transition', TRANSITION_STYLES, tplMiniTransition);
-  tplRenderCards('tpl-look-cards',       'tpl-look',       tplLookList(),     tplMiniLook, 'tpl-look-thumb');
+  tplRenderCards('tpl-look-cards',       'tpl-look',       tplLookList((document.getElementById('tpl-look') || {}).value),     tplMiniLook, 'tpl-look-thumb');
 }
 
 /* One delegated click handler for every card in either grid. */
