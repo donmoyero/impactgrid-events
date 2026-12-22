@@ -22,20 +22,16 @@ html{--u-bg:#f6f8fb;--u-card:#fff;--u-line:#e3e7ee;--u-text:#1d273b;--u-muted:#6
 html[data-theme="dark"]{--u-bg:#151f2c;--u-card:#1b2636;--u-line:#2c3a4f;--u-text:#e6eaf0;--u-muted:#9aa6b8;--u-ac:#206bc4}
 html body .h-hero h1{font-size:clamp(34px,3.4vw,48px)}
 html body .h-hero .h-btn--solid{background:var(--u-ac);border-color:var(--u-ac);color:#fff}
-html body :is(.h-stats,.h-services,.h-events,.h-how,.h-reviews,.h-partners,.h-cta){background:var(--u-bg);color:var(--u-text);padding-top:32px;padding-bottom:32px;border-bottom:1px solid var(--u-line);--h-ink:var(--u-text);--h-ink-2:var(--u-muted);--h-mute:var(--u-muted);--h-line:var(--u-line);--h-gold:var(--u-ac)}
-html body :is(.h-services,.h-events,.h-how,.h-reviews,.h-cta) h2{font-size:24px;line-height:1.3;margin:4px 0 12px;color:var(--u-text)}
+html body :is(.h-stats,.h-services,.h-events,.h-how,.h-reviews,.h-partners){background:var(--u-bg);color:var(--u-text);padding-top:32px;padding-bottom:32px;border-bottom:1px solid var(--u-line);--h-ink:var(--u-text);--h-ink-2:var(--u-muted);--h-mute:var(--u-muted);--h-line:var(--u-line);--h-gold:var(--u-ac)}
+html body :is(.h-services,.h-events,.h-how,.h-reviews) h2{font-size:24px;line-height:1.3;margin:4px 0 12px;color:var(--u-text)}
 html body .h-eyebrow{color:var(--u-muted)}
-html body :is(.h-stats,.h-how,.h-reviews,.h-cta) :is(p,span,b,blockquote,a:not(.h-btn)){color:var(--u-text)}
+html body :is(.h-stats,.h-how,.h-reviews) :is(p,span,b,blockquote,a:not(.h-btn)){color:var(--u-text)}
 html body :is(.h-stat,.h-step,.h-quote-wrap,.h-rate){background:var(--u-card);border:1px solid var(--u-line);border-radius:4px;padding:16px}
 html body :is(.h-svc,.h-tile,.h-work-card){border:1px solid var(--u-line);border-radius:4px}
 html body .h-work-card{background:var(--u-card)}
 html body :is(.h-svc,.h-step,.h-work-body) h3{font-size:16px;line-height:1.4}
 html body :is(.h-svc,.h-step) p, html body :is(.h-work-text,.h-quote blockquote,.h-services-head p){font-size:14px;line-height:1.5}
 html body .h-rate b{font-size:26px}
-html body .h-cta::before, html body .h-cta > img{display:none}
-html body .h-cta{background-image:none}
-html body .h-cta .h-btn--solid{background:var(--u-ac);border-color:var(--u-ac);color:#fff}
-html body .h-cta .h-btn--line{background:var(--u-card);border-color:var(--u-line);color:var(--u-text)}
-html body .h-cta input{background:var(--u-card);border:1px solid var(--u-line);color:var(--u-text);border-radius:4px}
-html body .h-cta :is(.h-contact-line,.h-contact-line *,.h-eyebrow){color:var(--u-text)}
-html body .h-cta .h-btn--solid, html body .h-cta .h-btn--solid *{color:#fff}
+html body .h-cta .h-btn--solid{background:#206bc4;border-color:#206bc4;color:#fff}
+html body .h-cta .h-btn--solid *{color:#fff}
+html body .h-cta .h-eyebrow{color:#fff}
