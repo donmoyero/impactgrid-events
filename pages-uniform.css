@@ -10,3 +10,19 @@ html body .nav-book-btn{background:#206bc4;border-color:#206bc4;color:#fff}
 /* Buttons and boxes */
 html body :is(.bk-btn,.cal-btn,.post-cta-btn,.share-btn,.post-listen-btn,.comment-submit-btn,.sv-card,.related-card,.cal-card,input,select,textarea){border-radius:4px!important}
 html body :is(.bk-btn-primary,.post-cta-btn,.comment-submit-btn){background:#206bc4!important;border-color:#206bc4!important;color:#fff!important}
+
+/* Page layout like the admin dashboard */
+html body:not(.home){--pl:#e3e7ee;background:#f6f8fb}
+html body :is(.sv-headline,.ab-headline,.pf-title,.blog-title,.bk-h1,.page-hero-title){font-size:26px!important;line-height:1.3!important;text-align:left!important;text-shadow:none!important;margin:0!important;color:#1d273b}
+html body .sv-header{text-align:left;padding-top:24px;padding-bottom:16px;min-height:0;border-bottom:1px solid #e3e7ee;margin-bottom:20px}
+html body .sv-header .divider, html body .sv-section > .divider{display:none}
+html body .sv-card{background:#fff;border:1px solid #e3e7ee;box-shadow:none}
+html body .sv-card-title{font-size:16px!important;color:#1d273b}
+html body .sv-card-desc{font-size:14px;color:#626976}
+html body .sv-card-price{border-radius:4px;background:#eaf2fb;border:0;color:#206bc4;font-weight:600;letter-spacing:normal}
+html body .sv-card-view{text-transform:none!important;letter-spacing:normal!important;color:#206bc4;font-size:14px;font-weight:600}
+html[data-theme="dark"] body:not(.home){background:#151f2c}
+html[data-theme="dark"] body .sv-card{background:#1b2636;border-color:#2c3a4f}
+html[data-theme="dark"] body :is(.sv-card-title,.sv-headline,.ab-headline,.pf-title,.blog-title,.bk-h1,.page-hero-title){color:#e6eaf0}
+/* Same navy bar as the admin, away from the homepage photo */
+html body:not(.home) .nav{background:#182433!important}
