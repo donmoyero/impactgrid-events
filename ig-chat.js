@@ -459,7 +459,7 @@
 
   /* ── Inject styles ── */
   const styleEl = document.createElement('style');
-  styleEl.textContent = styles;
+  styleEl.textContent = styles + '#ig-chat-window{border-radius:8px!important}#ig-chat-wrap .ig-msg-bubble,#ig-chat-wrap .ig-chip,#ig-chat-wrap #ig-chat-input,#ig-chat-wrap #ig-chat-send,#ig-chat-wrap .ig-hbtn,#ig-chat-teaser{border-radius:4px!important}#ig-chat-wrap .ig-chip{min-height:34px}#ig-chat-wrap #ig-chat-input,#ig-chat-wrap #ig-chat-send{min-height:40px}';
   document.head.appendChild(styleEl);
 
   /* ── Build DOM ── */

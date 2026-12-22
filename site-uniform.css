@@ -1,0 +1,3 @@
+/* Same corners and button sizes on the homepage. Remove its <link> in index.html to undo. */
+html body .h-btn{border-radius:4px;min-height:44px;min-width:168px;justify-content:center;box-shadow:none}
+html body .h-work-card,html body .h-work-card img,html body main [class*="card"]{border-radius:4px}
