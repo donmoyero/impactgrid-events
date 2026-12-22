@@ -52,3 +52,23 @@ html body .main{background:var(--ac-bg)}
 #page-events .td-actions>*{width:100%;height:34px;margin:0;padding:0 8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid var(--ac-line);border-radius:4px}
 #page-events .td-actions>.btn-gold{border-color:var(--ac)}
 #page-events .td-actions>.btn-red{color:#d63939;background:var(--ac-card);border-color:#f0b4b4}
+
+/* Create Event + Upload Photos: even fields and buttons */
+:is(#page-createevent,#page-uploadphotos){color:var(--ac-text)}
+:is(#page-createevent,#page-uploadphotos) .page-title{font:600 22px/1.3 var(--fb);letter-spacing:0;color:var(--ac-text)}
+:is(#page-createevent,#page-uploadphotos) .page-title::after{display:none}
+:is(#page-createevent,#page-uploadphotos) .page-sub,:is(#page-createevent,#page-uploadphotos) .field-hint{color:var(--ac-muted)}
+:is(#page-createevent,#page-uploadphotos) .card{background:var(--ac-card);border:1px solid var(--ac-line);border-radius:4px;box-shadow:none;transform:none}
+:is(#page-createevent,#page-uploadphotos) .card-head h2{font:600 14px/1.4 var(--fb);letter-spacing:0;color:var(--ac-text)}
+:is(#page-createevent,#page-uploadphotos) .field-label{font:600 12px/1.4 var(--fb);letter-spacing:0;text-transform:none;color:var(--ac-text);margin-bottom:6px}
+:is(#page-createevent,#page-uploadphotos) :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],[type=range]),select){height:38px;border-radius:4px;border:1px solid var(--ac-line);padding-top:0;padding-bottom:0}
+:is(#page-createevent,#page-uploadphotos) textarea{border-radius:4px;border:1px solid var(--ac-line)}
+:is(#page-createevent,#page-uploadphotos) .btn{height:36px;min-width:132px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;box-shadow:none;transform:none;font-size:12px}
+:is(#page-createevent,#page-uploadphotos) .btn-gold{background:var(--ac);border-color:var(--ac);color:#fff}
+:is(#page-createevent,#page-uploadphotos) .btn-ghost{background:var(--ac-card);border:1px solid var(--ac-line);color:var(--ac-text)}
+:is(#page-createevent,#page-uploadphotos) .upload-zone{border:1px dashed var(--ac-line);border-radius:4px;background:var(--ac-bg)}
+:is(#page-createevent,#page-uploadphotos) .upload-zone:hover{border-color:var(--ac);background:var(--ac-soft)}
+#page-createevent button[onclick="generateCode()"]:empty::after{content:"Generate"}
+#page-createevent .field-group:has(#ev-code){grid-column:1/-1}
+#page-createevent div:has(>#ev-code-toggle){border-radius:4px!important}
+#page-createevent .ws-layout>:not(:first-child),#page-createevent .ws-layout>:not(:first-child)>*{border-radius:4px;box-shadow:none}
