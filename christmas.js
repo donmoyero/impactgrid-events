@@ -1,6 +1,5 @@
 /* ImpactGrid Christmas decoration
  * - Realistic snowfall that settles and piles up on cards, images, buttons and the footer
- * - Santa cap on the logo
  * - ❄ button (bottom-left) switches the snow off
  * Active 1 Dec - 31 Dec only; on 1 Jan the whole site is back to normal. Preview any time with ?xmas=1 in the URL.
  */
@@ -13,7 +12,6 @@
     // { src: 'https://res.cloudinary.com/YOUR_CLOUD/image/upload/holly-left.png',  side: 'left',  width: 220 },
     // { src: 'https://res.cloudinary.com/YOUR_CLOUD/image/upload/holly-right.png', side: 'right', width: 220 }
   ];
-  var SHOW_CAP   = false;    // old floating cap (replaced by the capped logo image below)
   var SHOW_PILES = true;     // snow settles on cards / images / buttons
   var MAX_FLAKES = 130;
   var MAX_PILE   = 15;       // tallest drift, px
@@ -24,64 +22,6 @@
   var inSeason = (m === 11);   // December only: 1 Dec - 31 Dec
   var force = /[?&]xmas=1/.test(location.search);
   if (!inSeason && !force) return;
-
-  var capTargets = [];      // logo <img>s that get the floating Santa cap
-  var capTick = null;       // set further down; repositions the caps
-  /* ---------- Santa-cap logo EVERYWHERE ----------
-     Every <img> that uses logo.png (nav, mobile menu, admin / dashboard / owner bars, event pages,
-     chat avatar, popups) and the browser tab icon switch to logo-christmas-sq.png (same size and shape,
-     cap included). Works for images added later by nav.js / popups too. Outside 1 Dec - 31 Dec this
-     whole script exits above, so the normal logo comes back by itself. */
-  (function () {
-    var XL = 'logo-christmas-sq.png?v=20261212';
-    var re = /(^|\/)logo\.png(\?.*)?$/;
-    function swapImg(img) {
-      if (!img || img.nodeType !== 1 || img.tagName !== 'IMG' || img.getAttribute('data-ig-xmas')) return;
-      var src = img.getAttribute('src') || '';
-      if (!re.test(src)) return;
-      img.setAttribute('data-ig-xmas', '1');
-      if (img.closest && img.closest('.igd-backdrop,.igd-card,#ig-chat-avatar')) {
-        // small / popup logos: use the image that already has the cap in it
-        img.addEventListener('error', function () { img.src = src; }, { once: true });
-        img.src = src.replace(/logo\.png(\?.*)?$/, XL);
-      } else {
-        capTargets.push(img);   // everywhere else: floating cap, same look as the homepage
-        if (capTick) capTick();
-      }
-    }
-    function swapIcons() {
-      var links = document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]');
-      for (var i = 0; i < links.length; i++) {
-        if (links[i].getAttribute('data-ig-xmas')) continue;
-        links[i].setAttribute('data-ig-xmas', '1');
-        links[i].type = 'image/png';
-        links[i].href = XL;
-      }
-      if (!links.length) {
-        var l = document.createElement('link');
-        l.rel = 'icon'; l.type = 'image/png'; l.href = XL; l.setAttribute('data-ig-xmas', '1');
-        document.head.appendChild(l);
-      }
-    }
-    function sweep(root) {
-      var imgs = (root || document).querySelectorAll('img');
-      for (var i = 0; i < imgs.length; i++) swapImg(imgs[i]);
-    }
-    sweep(); swapIcons();
-    new MutationObserver(function (muts) {
-      for (var i = 0; i < muts.length; i++) {
-        var m = muts[i];
-        if (m.type === 'attributes') { swapImg(m.target); continue; }
-        for (var j = 0; j < m.addedNodes.length; j++) {
-          var n = m.addedNodes[j];
-          if (n.nodeType !== 1) continue;
-          if (n.tagName === 'IMG') swapImg(n); else if (n.querySelectorAll) sweep(n);
-        }
-      }
-    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
-    document.addEventListener('DOMContentLoaded', function () { sweep(); swapIcons(); });
-    window.addEventListener('load', function () { sweep(); swapIcons(); });
-  })();
 
   var off = false;
   try { off = localStorage.getItem('ig_xmas_off') === '1'; } catch (e) {}
@@ -97,7 +37,6 @@
     '#ig-xmas-toggle{position:fixed;left:14px;bottom:14px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(120,150,190,.5);' +
     'background:rgba(255,255,255,.9);color:#4a6fa5;font-size:18px;line-height:1;cursor:pointer;z-index:9992;box-shadow:0 2px 8px rgba(0,0,0,.15);padding:0}' +
     '#ig-xmas-toggle.is-off{opacity:.55}' +
-    '.ig-xmas-cap{position:fixed;pointer-events:none;z-index:1101;display:none;transform:rotate(-10deg);transform-origin:35% 79%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}' +
     '';
   document.head.appendChild(style);
 
@@ -115,83 +54,6 @@
     img.style.width = (o.width || 200) + 'px';
     wrap.appendChild(img);
   });
-
-  /* ---------- Santa cap on the logo ---------- */
-  var capEl = null;
-  if (SHOW_CAP) {
-    capEl = document.createElement('div');
-    capEl.className = 'ig-xmas-cap';
-    capEl.setAttribute('aria-hidden', 'true');
-    capEl.innerHTML = '<svg viewBox="0 0 42 36" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
-      '<path d="M4 26 Q5 8 23 5 Q36 3 39 21 Q29 12 25 27 Z" fill="#d32f2f"/>' +
-      '<path d="M4 26 Q10 12 23 5 Q14 12 12 27Z" fill="#b71c1c" opacity=".55"/>' +
-      '<rect x="1" y="24" width="27" height="9" rx="4.5" fill="#fff"/>' +
-      '<circle cx="38" cy="21" r="4.8" fill="#fff"/></svg>';
-    wrap.appendChild(capEl);
-  }
-  var CAP_SVG = '<svg viewBox="0 0 42 36" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
-    '<path d="M4 26 Q5 8 23 5 Q36 3 39 21 Q29 12 25 27 Z" fill="#d32f2f"/>' +
-    '<path d="M4 26 Q10 12 23 5 Q14 12 12 27Z" fill="#b71c1c" opacity=".55"/>' +
-    '<rect x="1" y="24" width="27" height="9" rx="4.5" fill="#fff"/>' +
-    '<circle cx="38" cy="21" r="4.8" fill="#fff"/></svg>';
-  var capMap = [];  // { img, el }
-  function isFixedLogo(img) {
-    for (var n = img; n && n.nodeType === 1; n = n.parentElement) {
-      var pos = getComputedStyle(n).position;
-      if (pos === 'fixed' || pos === 'sticky') return true;
-    }
-    return false;
-  }
-  function positionCaps() {
-    var sx = window.pageXOffset || 0, sy = window.pageYOffset || 0;
-    for (var i = capTargets.length - 1; i >= 0; i--) {
-      var img = capTargets[i], rec = null;
-      for (var k = 0; k < capMap.length; k++) if (capMap[k].img === img) { rec = capMap[k]; break; }
-      if (!document.documentElement.contains(img)) {
-        capTargets.splice(i, 1);
-        if (rec) { rec.el.remove(); capMap.splice(capMap.indexOf(rec), 1); }
-        continue;
-      }
-      if (!rec) {
-        var el = document.createElement('div');
-        el.className = 'ig-xmas-cap';
-        el.setAttribute('aria-hidden', 'true');
-        el.innerHTML = CAP_SVG;
-        wrap.appendChild(el);
-        rec = { img: img, el: el };
-        capMap.push(rec);
-      }
-      var el2 = rec.el, r = img.getBoundingClientRect();
-      if (getComputedStyle(img).visibility === 'hidden') { el2.style.display = 'none'; continue; }
-      var fixed = isFixedLogo(img);
-      if (r.width < 8 || r.height < 8 || !img.offsetParent && getComputedStyle(img).position !== 'fixed' ||
-          (fixed && (r.right < 0 || r.left > window.innerWidth || r.bottom < 0 || r.top > window.innerHeight))) {
-        el2.style.display = 'none'; continue;
-      }
-      var w = Math.max(20, r.width), h = w * 36 / 42;
-      var left = r.left + r.width * 0.5 - w * 0.345, top = r.top + r.height * 0.14 - h * 0.79;   // brim sits on the logo
-      if (fixed) top = Math.max(0, top);
-      el2.style.width = w + 'px';
-      el2.style.height = h + 'px';
-      el2.style.position = fixed ? 'fixed' : 'absolute';
-      el2.style.left = (fixed ? left : left + sx) + 'px';
-      el2.style.top = (fixed ? top : top + sy) + 'px';
-      el2.style.display = 'block';
-      if (!fixed) {   // correct for any positioned <body> offset
-        var b = el2.getBoundingClientRect();
-        var dx = b.left - left, dy = b.top - top;
-        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-          el2.style.left = (left + sx - dx) + 'px';
-          el2.style.top = (top + sy - dy) + 'px';
-        }
-      }
-    }
-  }
-  capTick = positionCaps;
-  setInterval(positionCaps, 800);
-  window.addEventListener('resize', positionCaps);
-  window.addEventListener('load', positionCaps);
-  positionCaps();
 
   /* ---------- snow ---------- */
   var canvas = document.createElement('canvas');

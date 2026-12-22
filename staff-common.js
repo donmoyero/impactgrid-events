@@ -59,10 +59,9 @@ function submissionItems(sub) {
 }
 function statusBadge(status) { return h('span', { className: 'sf-badge ' + status }, STATUS_LABELS[status] || status); }
 
-/* The Impact Grid logo on the staff pages. December uses the Santa-cap version, like the site and emails. */
+/* The Impact Grid logo on the staff pages. */
 (function () {
-  var src = new Date().getMonth() === 11 ? 'logo-christmas-sq.png' : 'logo.png';
   Array.prototype.forEach.call(document.querySelectorAll('img.sf-logo'), function (img) {
-    img.src = src; img.onerror = function () { img.style.display = 'none'; };
+    img.src = 'logo.png'; img.onerror = function () { img.style.display = 'none'; };
   });
 })();
