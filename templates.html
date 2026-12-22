@@ -85,7 +85,7 @@ html.embed header{justify-content:flex-end;padding:6px 18px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="supabase-config.js"></script>
 <script src="ig-db.js?v=20261113"></script>
-<script src="gallery-looks.js"></script>
+<script src="gallery-looks.js?v=20261222"></script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -98,7 +98,9 @@ html.embed header{justify-content:flex-end;padding:6px 18px}
     ['Premiere','cinematic','justified','zoom'], ['After Dark','midnight','masonry','zoom'],
     ['Party','vibrant','grid','slide'], ['Reel','cinematic','filmstrip','slide'],
     ['Noir','noir','justified','fade'], ['Linen','linen','masonry','fade'],
-    ['Forest','forest','collage','zoom'], ['Blush','blush','masonry','slide']
+    ['Forest','forest','collage','zoom'], ['Blush','blush','masonry','slide'],
+    ['Lumen','lumen','masonry','fade'], ['Cimaise','cimaise','masonry','fade'],
+    ['PicPeak','picpeak','grid','fade']
   ];
   var embed = new URLSearchParams(location.search).has('embed') && window.parent !== window;
   if(embed) document.documentElement.classList.add('embed');

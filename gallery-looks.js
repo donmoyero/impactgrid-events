@@ -103,8 +103,32 @@
       c:{ bg:'#fbf1f0', bg2:'#f6e3e1', card:'#fffafa', border:'#efd6d4', border2:'#e0b9b7', text:'#3a2224', text2:'#7a5457', text3:'#ab888a', accent:'#a9535f', accent2:'#bd6974', onAccent:'#ffffff' },
       f:{ head:F_SERIF, headWeight:500, headStyle:'normal', headCase:'none', headTrack:'.01em', body:F_SANS, label:F_MONO },
       s:{ gap:10, radius:10, wrap:1250 }
+    },
+    {
+      id:'lumen', label:'Lumen', tagline:'Warm black · bold serif', mode:'dark',
+      c:{ bg:'#0e0c0b', bg2:'#191614', card:'#191614', border:'#2a2622', border2:'#5f584f', text:'#f2f0ec', text2:'#a8a096', text3:'#7d766c', accent:'#f2f0ec', accent2:'#e3dfd8', onAccent:'#191614' },
+      f:{ head:"Georgia,'Times New Roman',serif", headWeight:700, headStyle:'normal', headCase:'none', headTrack:'-.02em', body:"system-ui,-apple-system,'Segoe UI',Roboto,sans-serif", label:F_MONO },
+      s:{ gap:16, radius:4, wrap:1160 }
+    },
+    {
+      id:'cimaise', label:'Cimaise', tagline:'White · classic serif', mode:'light',
+      c:{ bg:'#ffffff', bg2:'#f5f5f5', card:'#ffffff', border:'#ececec', border2:'#d4d4d4', text:'#111111', text2:'#5f6368', text3:'#9a9da1', accent:'#111111', accent2:'#333333', onAccent:'#ffffff' },
+      f:{ head:"'EB Garamond','Cormorant Garamond',serif", headWeight:600, headStyle:'normal', headCase:'none', headTrack:'0', body:F_SANS, label:F_SANS },
+      s:{ gap:32, radius:0, wrap:1280 }
+    },
+    {
+      id:'picpeak', label:'PicPeak', tagline:'Off-white · clean grid', mode:'light',
+      c:{ bg:'#fafafa', bg2:'#f0f0f0', card:'#ffffff', border:'#e5e5e5', border2:'#d4d4d4', text:'#171717', text2:'#525252', text3:'#8a8a8a', accent:'#5c8762', accent2:'#4c7352', onAccent:'#ffffff' },
+      f:{ head:F_SANS, headWeight:600, headStyle:'normal', headCase:'none', headTrack:'-.01em', body:F_SANS, label:F_SANS },
+      s:{ gap:12, radius:8, wrap:1280 }
     }
   ];
+
+  /* EB Garamond (Cimaise look) is not in the pages' own font links. */
+  var font = document.createElement('link');
+  font.rel = 'stylesheet';
+  font.href = 'https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&display=swap';
+  document.head.appendChild(font);
 
   var BY_ID = {};
   GALLERY_LOOKS.forEach(function(l){ BY_ID[l.id] = l; });
