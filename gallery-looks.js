@@ -143,7 +143,7 @@
     var on = G + ':not([style*="display: none"])';
     var card = G + ' .photo-card', img = card + ' img';
     var fit = img + '{width:100%;height:100%;object-fit:cover;display:block;}';
-    var base = card + '{position:relative;margin:0;width:auto;height:auto;min-height:0;flex:none;overflow:hidden;cursor:pointer;transform:none;}';
+    var base = card + '{box-sizing:border-box;position:relative;margin:0;width:auto;height:auto;min-height:0;flex:none;overflow:hidden;cursor:pointer;transform:none;}';
     var wide = G + ' .empty-state{grid-column:1/-1;column-span:all;flex:0 0 100%;}';
     var css = {
       'pp-grid': [on + '{display:grid !important;grid-template-columns:repeat(4,1fr);gap:12px;}', card + '{aspect-ratio:1;}', fit,
@@ -180,6 +180,43 @@
       nav.appendChild(b);
     });
     grid.parentNode.insertBefore(nav, grid.nextSibling);
+  }
+
+  /* Own layouts in the spirit of Cimaise's styles (no Cimaise code). */
+  var CM = GALLERY_LOOKS.filter(function(l){ return l.id === 'cimaise'; })[0];
+  [['split','Magazine Split','Large and small, alternating','#ffffff'],['wall','Gallery Wall','Framed prints','#e8e5df'],
+   ['polaroid','Polaroid','Instant prints','#d9d2c5'],['mono','Mono Grid','Black and white grid','#ffffff']].forEach(function(x){
+    var c = Object.assign({}, CM.c, { bg:x[3] });
+    GALLERY_LOOKS.push({ id:'cm-' + x[0], page:'cm-' + x[0], label:x[1], tagline:x[2], mode:'light', c:c, f:CM.f, s:CM.s });
+  });
+
+  function cmCSS(look){
+    var G = 'body[data-look="' + look.id + '"] #photoGrid.photo-grid';
+    var on = G + ':not([style*="display: none"])';
+    var card = G + ' .photo-card', img = card + ' img';
+    var cols = function(n, gap){ return on + '{display:grid !important;grid-template-columns:repeat(' + n + ',1fr);gap:' + gap + 'px;}'; };
+    var fit = img + '{width:100%;height:100%;object-fit:cover;display:block;}';
+    var base = card + '{box-sizing:border-box;position:relative;margin:0;width:auto;height:auto;min-height:0;flex:none;overflow:hidden;cursor:pointer;transform:none;border-radius:0;}';
+    var wide = G + ' .empty-state{grid-column:1/-1;column-span:all;}';
+    var phone = function(css){ return '@media (max-width:639px){' + css + '}'; };
+    var css = {
+      'cm-split': [cols(3, 16), card + '{aspect-ratio:1;grid-column:span 1;grid-row:span 1;}',
+        card + ':nth-child(6n+1){grid-column:1 / span 2;grid-row:span 2;}',
+        card + ':nth-child(6n+5){grid-column:2 / span 2;grid-row:span 2;}', fit,
+        phone(cols(2, 8) + card + ':nth-child(n){grid-column:span 1;grid-row:span 1;}' + card + ':nth-child(3n+1){grid-column:1 / -1;}')],
+      'cm-wall': [on + '{display:block !important;columns:3;column-gap:40px;}',
+        card + '{display:block;width:100%;aspect-ratio:auto;margin:0 0 40px;break-inside:avoid;padding:18px;background:#fff;border:6px solid #1c1a18;box-shadow:0 10px 24px rgba(0,0,0,.22);}',
+        img + '{width:100%;height:auto;display:block;}',
+        '@media (max-width:1023px){' + on + '{columns:2;column-gap:20px;}' + card + '{margin-bottom:20px;padding:10px;border-width:4px;}}',
+        phone(on + '{columns:1;}')],
+      'cm-polaroid': [cols(4, 28), card + '{aspect-ratio:auto;padding:12px 12px 48px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2);transform:rotate(-1.5deg);}',
+        card + ':nth-child(even){transform:rotate(1.5deg);}',
+        img + '{width:100%;height:auto;aspect-ratio:1;object-fit:cover;display:block;}',
+        '@media (max-width:1023px){' + cols(3, 20) + '}', phone(cols(2, 14) + card + '{padding:7px 7px 28px;}')],
+      'cm-mono': [cols(4, 4), card + '{aspect-ratio:1;}', fit, img + '{filter:grayscale(1);transition:filter .3s;}',
+        '@media (hover:hover){' + card + ':hover img{filter:none;}}', phone(cols(2, 3))]
+    }[look.page];
+    return [base].concat(css, wide).join('\n');
   }
 
   /* EB Garamond (Cimaise look) is not in the pages' own font links. */
@@ -382,7 +419,8 @@
       document.head.appendChild(tag);
     }
     tag.textContent = galleryLookCSS(look) + (look.page === 'lumen' ? '\n' + lumenCSS(look) : '')
-      + (/^pp-/.test(look.page || '') ? '\n' + ppCSS(look) : '');
+      + (/^pp-/.test(look.page || '') ? '\n' + ppCSS(look) : '')
+      + (/^cm-/.test(look.page || '') ? '\n' + cmCSS(look) : '');
     document.body.setAttribute('data-look', look.id);
     if(look.page === 'lumen') buildLumenPage();
     return look;
