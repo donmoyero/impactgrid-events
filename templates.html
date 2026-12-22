@@ -100,7 +100,9 @@ html.embed header{justify-content:flex-end;padding:6px 18px}
     ['Noir','noir','justified','fade'], ['Linen','linen','masonry','fade'],
     ['Forest','forest','collage','zoom'], ['Blush','blush','masonry','slide'],
     ['Lumen','lumen','masonry','fade'], ['Lumen Studio','lumen-studio','masonry','fade'], ['Cimaise','cimaise','masonry','fade'],
-    ['PicPeak','picpeak','grid','fade']
+    ['PicPeak','picpeak','grid','fade'],
+    ['PicPeak Grid','pp-grid','grid','fade'], ['PicPeak Masonry','pp-masonry','masonry','fade'],
+    ['PicPeak Mosaic','pp-mosaic','grid','fade'], ['PicPeak Carousel','pp-carousel','grid','slide']
   ];
   var embed = new URLSearchParams(location.search).has('embed') && window.parent !== window;
   if(embed) document.documentElement.classList.add('embed');

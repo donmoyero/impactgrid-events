@@ -130,6 +130,58 @@
     }
   ];
 
+  /* PicPeak page layouts (adapted from PicPeak, MIT, see PICPEAK-LICENSE.txt).
+     Photo cards, selection, saving and the viewer stay the gallery's own. */
+  var PP = GALLERY_LOOKS.filter(function(l){ return l.id === 'picpeak'; })[0];
+  [['grid','Grid','Even squares'],['masonry','Masonry','Full photos in columns'],
+   ['mosaic','Mosaic','Large and small tiles'],['carousel','Carousel','One photo at a time']].forEach(function(x){
+    GALLERY_LOOKS.push({ id:'pp-' + x[0], page:'pp-' + x[0], label:'PicPeak ' + x[1], tagline:x[2], mode:PP.mode, c:PP.c, f:PP.f, s:PP.s });
+  });
+
+  function ppCSS(look){
+    var G = 'body[data-look="' + look.id + '"] #photoGrid.photo-grid';
+    var on = G + ':not([style*="display: none"])';
+    var card = G + ' .photo-card', img = card + ' img';
+    var fit = img + '{width:100%;height:100%;object-fit:cover;display:block;}';
+    var base = card + '{position:relative;margin:0;width:auto;height:auto;min-height:0;flex:none;overflow:hidden;cursor:pointer;transform:none;}';
+    var wide = G + ' .empty-state{grid-column:1/-1;column-span:all;flex:0 0 100%;}';
+    var css = {
+      'pp-grid': [on + '{display:grid !important;grid-template-columns:repeat(4,1fr);gap:12px;}', card + '{aspect-ratio:1;}', fit,
+        '@media (max-width:1023px){' + on + '{grid-template-columns:repeat(3,1fr);}}',
+        '@media (max-width:639px){' + on + '{grid-template-columns:repeat(2,1fr);gap:8px;}}'],
+      'pp-masonry': [on + '{display:block !important;columns:4;column-gap:12px;}',
+        card + '{display:block;width:100%;aspect-ratio:auto;margin:0 0 12px;break-inside:avoid;}',
+        img + '{width:100%;height:auto;display:block;}',
+        '@media (max-width:1023px){' + on + '{columns:3;}}', '@media (max-width:639px){' + on + '{columns:2;column-gap:8px;}}'],
+      'pp-mosaic': [on + '{display:grid !important;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(0,1fr);grid-auto-flow:dense;gap:8px;}',
+        card + '{aspect-ratio:1;grid-column:span 1;grid-row:span 1;}',
+        card + ':nth-child(7n+1){grid-column:span 2;grid-row:span 2;}', fit,
+        '@media (max-width:639px){' + on + '{grid-template-columns:repeat(2,1fr);}}'],
+      'pp-carousel': [on + '{display:flex !important;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;}',
+        card + '{flex:0 0 100%;aspect-ratio:auto;height:70vh;scroll-snap-align:center;background:#000;}',
+        img + '{width:100%;height:100%;object-fit:contain;display:block;transform:none;}',
+        '.ig-pp-nav{display:flex;justify-content:center;gap:12px;margin-top:16px;}',
+        '.ig-pp-nav button{font:inherit;padding:12px 28px;border-radius:99px;border:1px solid ' + look.c.border2 + ';background:' + look.c.card + ';color:' + look.c.text + ';cursor:pointer;}']
+    }[look.page];
+    return [base].concat(css, wide).join('\n');
+  }
+
+  function carouselButtons(on){
+    var old = document.querySelector('.ig-pp-nav');
+    if(old) old.parentNode.removeChild(old);
+    var grid = document.getElementById('photoGrid');
+    if(!on || !grid) return;
+    var nav = document.createElement('div');
+    nav.className = 'ig-pp-nav';
+    [['Previous',-1],['Next',1]].forEach(function(x){
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = x[0];
+      b.onclick = function(){ grid.scrollBy({ left:x[1] * grid.clientWidth, behavior:'smooth' }); };
+      nav.appendChild(b);
+    });
+    grid.parentNode.insertBefore(nav, grid.nextSibling);
+  }
+
   /* EB Garamond (Cimaise look) is not in the pages' own font links. */
   var font = document.createElement('link');
   font.rel = 'stylesheet';
@@ -318,6 +370,7 @@
     var look = galleryLookById(id);
     var tag  = document.getElementById('ig-look-css');
     if(!look || look.page !== 'lumen') removeLumenPage();
+    carouselButtons(!!look && look.page === 'pp-carousel');
     if(!look){
       if(tag) tag.parentNode.removeChild(tag);
       document.body.removeAttribute('data-look');
@@ -328,7 +381,8 @@
       tag.id = 'ig-look-css';
       document.head.appendChild(tag);
     }
-    tag.textContent = galleryLookCSS(look) + (look.page === 'lumen' ? '\n' + lumenCSS(look) : '');
+    tag.textContent = galleryLookCSS(look) + (look.page === 'lumen' ? '\n' + lumenCSS(look) : '')
+      + (/^pp-/.test(look.page || '') ? '\n' + ppCSS(look) : '');
     document.body.setAttribute('data-look', look.id);
     if(look.page === 'lumen') buildLumenPage();
     return look;
