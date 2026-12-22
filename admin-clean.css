@@ -72,3 +72,19 @@ html body .main{background:var(--ac-bg)}
 #page-createevent .field-group:has(#ev-code){grid-column:1/-1}
 #page-createevent div:has(>#ev-code-toggle){border-radius:4px!important}
 #page-createevent .ws-layout>:not(:first-child),#page-createevent .ws-layout>:not(:first-child)>*{border-radius:4px;box-shadow:none}
+
+/* Event Activity + Reviews */
+:is(#page-eventactivity,#page-reviews){color:var(--ac-text)}
+:is(#page-eventactivity,#page-reviews) .page-title{font:600 22px/1.3 var(--fb);letter-spacing:0;color:var(--ac-text)}
+:is(#page-eventactivity,#page-reviews) .page-title::after{display:none}
+:is(#page-eventactivity,#page-reviews) .page-sub{color:var(--ac-muted)}
+:is(#page-eventactivity,#page-reviews) :is(.card,.stat-card){background:var(--ac-card);border:1px solid var(--ac-line);border-radius:4px;box-shadow:none;transform:none}
+:is(#page-eventactivity,#page-reviews) .card-head h2{font:600 14px/1.4 var(--fb);letter-spacing:0;color:var(--ac-text)}
+:is(#page-eventactivity,#page-reviews) .stat-label{text-transform:none;letter-spacing:0;font:500 12px/1.4 var(--fb);color:var(--ac-muted)}
+:is(#page-eventactivity,#page-reviews) .stat-val{font:600 24px/1.3 var(--fb);color:var(--ac-text)!important}
+:is(#page-eventactivity,#page-reviews) .btn{height:34px;min-width:112px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;box-shadow:none;transform:none;font-size:12px}
+:is(#page-eventactivity,#page-reviews) .btn-gold{background:var(--ac);border-color:var(--ac);color:#fff}
+:is(#page-eventactivity,#page-reviews) .btn-ghost{background:var(--ac-card);border:1px solid var(--ac-line);color:var(--ac-text)}
+:is(#page-eventactivity,#page-reviews) :is(input:not([type=checkbox],[type=radio],[type=file]),select){height:36px;border-radius:4px;border:1px solid var(--ac-line);padding-top:0;padding-bottom:0}
+:is(#page-eventactivity,#page-reviews) th{background:var(--ac-bg);color:var(--ac-muted);text-transform:none;letter-spacing:0;font:600 12px/1.4 var(--fb)}
+:is(#page-eventactivity,#page-reviews) td{border-color:var(--ac-line);vertical-align:middle}
