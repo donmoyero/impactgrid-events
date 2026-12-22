@@ -97,7 +97,7 @@
     '#ig-xmas-toggle{position:fixed;left:14px;bottom:14px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(120,150,190,.5);' +
     'background:rgba(255,255,255,.9);color:#4a6fa5;font-size:18px;line-height:1;cursor:pointer;z-index:9992;box-shadow:0 2px 8px rgba(0,0,0,.15);padding:0}' +
     '#ig-xmas-toggle.is-off{opacity:.55}' +
-    '.ig-xmas-cap{position:fixed;pointer-events:none;z-index:1101;display:none;transform:rotate(-16deg);transform-origin:70% 100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}' +
+    '.ig-xmas-cap{position:fixed;pointer-events:none;z-index:1101;display:none;transform:rotate(-10deg);transform-origin:35% 79%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}' +
     '';
   document.head.appendChild(style);
 
@@ -168,8 +168,9 @@
           (fixed && (r.right < 0 || r.left > window.innerWidth || r.bottom < 0 || r.top > window.innerHeight))) {
         el2.style.display = 'none'; continue;
       }
-      var w = Math.max(22, r.width * 0.8), h = w * 36 / 42;
-      var left = r.left - w * 0.12, top = r.top - h * 0.68;
+      var w = Math.max(20, r.width), h = w * 36 / 42;
+      var left = r.left + r.width * 0.5 - w * 0.345, top = r.top + r.height * 0.14 - h * 0.79;   // brim sits on the logo
+      if (fixed) top = Math.max(0, top);
       el2.style.width = w + 'px';
       el2.style.height = h + 'px';
       el2.style.position = fixed ? 'fixed' : 'absolute';
