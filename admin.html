@@ -5150,6 +5150,7 @@ async function loadPortfolioCategories() {
           '<div style="padding:12px 14px;">' +
             '<div style="font-size:14px;font-weight:700;margin-bottom:6px;">' + esc(c.title || 'Untitled') + '</div>' +
             '<div style="font-size:11px;color:var(--text3);margin-bottom:10px;">' + count + (c.kind === 'video' ? ' video' : ' photo') + (count === 1 ? '' : 's') + ' · /portfolio.html?category=' + esc(c.slug || '') + '</div>' +
+            ((c.client || c.year) ? '<div style="font-size:12px;margin:-4px 0 10px;">' + esc([c.client, c.year].filter(Boolean).join(' · ')) + '</div>' : '') +
             '<div style="display:flex;gap:6px;">' +
               '<button class="btn btn-ghost btn-sm" style="flex:1;" onclick="portfolioEditCategory(\'' + safeId + '\')">Edit</button>' +
               '<button class="btn btn-sm" style="background:var(--red);color:#fff;border:none;" data-cat-id="' + safeId + '" data-cover-id="' + esc(c.cover_public_id||'') + '" onclick="portfolioDeleteCategory(this.dataset.catId, this.dataset.coverId)">Delete</button>' +

@@ -1,6 +1,6 @@
 /* Editorial look for Services, Portfolio and Journal. Loaded last; remove the <link> lines to undo. */
-:root{--ed-gold:#b8902f;--ed-ink:#1c1a17;--ed-muted:#6b655c;--ed-line:#e9e4da;--ed-bg:#fbfaf7;--ed-card:#fff}
-html[data-theme="dark"]{--ed-gold:#e4c46a;--ed-ink:#f3efe7;--ed-muted:#aaa295;--ed-line:#34302a;--ed-bg:#121110;--ed-card:#1a1917}
+:root{--ed-ink:#000;--ed-muted:#000;--ed-line:#e5e5e5;--ed-bg:#fff;--ed-card:#fff}
+html[data-theme="dark"]{--ed-ink:#fff;--ed-muted:#fff;--ed-line:#333;--ed-bg:#000;--ed-card:#111}
 html body:not(.home){background:var(--ed-bg)!important}
 html body :is(#_,.sv-headline,.pf-title,.blog-title,.sv-card-title,.sv-modal-title,.pf-card-title,.jn-title,.post-title,.pb-heading){font-family:'Playfair Display',Georgia,serif!important;color:var(--ed-ink)}
 html body :is(#_,.sv-headline,.pf-title,.blog-title){font-size:clamp(30px,4vw,44px)!important;text-align:center!important;margin:0 0 10px!important}
@@ -11,15 +11,15 @@ html body .post-hero-wrap.no-image .post-title{color:var(--ed-ink)}
 /* ── Services ── */
 html body .sv-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:30px!important;max-width:1100px;margin:0 auto}
 html body .sv-card{display:flex;flex-direction:column;background:var(--ed-card)!important;border:1px solid var(--ed-line)!important;border-radius:8px!important;overflow:hidden;color:var(--ed-ink)}
-html body .sv-card:hover{border-color:var(--ed-gold)!important}
+html body .sv-card:hover{border-color:var(--ed-ink)!important}
 html body .sv-card-img-wrap{aspect-ratio:16/9!important}
 html body .sv-card-body{display:flex;flex-direction:column;flex:1;padding:22px 24px 24px!important}
 html body .sv-card-title{font-size:21px!important;margin:0 0 10px}
 html body .sv-card-desc{color:var(--ed-muted)!important;flex:none!important;-webkit-line-clamp:3!important;margin:0}
 html body .sv-card-list{list-style:none;padding:0;margin:14px 0 0;font-size:14px;color:var(--ed-ink)}
 html body .sv-card-list li{position:relative;padding:3px 0 3px 16px}
-html body .sv-card-list li::before,html body .sv-modal-desc li::before{content:"";position:absolute;left:0;top:.85em;width:5px;height:5px;border-radius:50%;background:var(--ed-gold)}
-html body .sv-card-price{align-self:flex-start;background:transparent!important;border:0!important;padding:0!important;margin-top:14px;font-size:15px!important;color:var(--ed-gold)!important}
+html body .sv-card-list li::before,html body .sv-modal-desc li::before{content:"";position:absolute;left:0;top:.85em;width:5px;height:5px;border-radius:50%;background:var(--ed-ink)}
+html body .sv-card-price{align-self:flex-start;background:transparent!important;border:0!important;padding:0!important;margin-top:14px;font-size:15px!important;color:var(--ed-ink)!important}
 html body .sv-card .sv-card-view{justify-content:center;margin-top:auto;padding:11px;border:1px solid var(--ed-line);border-radius:4px;color:var(--ed-ink)!important}
 html body .sv-card-price + .sv-card-view,html body .sv-card-list + .sv-card-view,html body .sv-card-desc + .sv-card-view{margin-top:18px}
 html body .sv-modal{background:var(--ed-card)}
@@ -65,3 +65,14 @@ html body .post-block-text .pb-body{font-size:17px;line-height:1.85;color:var(--
   html body .pf-card-title{font-size:15px}
 }
 html body :is(#_,.sv-headline) strong{font-family:inherit!important;font-weight:inherit}
+
+/* Black words on white, white words on black, including opened articles and portfolios */
+html body .post-view{background:var(--ed-bg)!important;color:var(--ed-ink)}
+html body .post-view :is(.pb-heading,.pb-body,.pb-caption,.post-intro,.post-empty,.related-heading,.comment-heading,.comment-author,.comment-name,.comment-body,.comment-date,.post-back,.post-close,.share-btn,.post-listen-btn,.post-cta-label,.post-cta-heading,figcaption){color:var(--ed-ink)!important}
+html[data-theme="dark"] body .post-view :is(.post-topbar,.post-cta,.post-cta-inner,.comment-form input,.comment-form textarea){background:var(--ed-bg)!important;border-color:var(--ed-line)!important;color:var(--ed-ink)}
+html body .post-view .post-block-text.first-text .pb-body::first-letter{color:var(--ed-ink)}
+html body :is(.sv-card-title,.sv-card-desc,.sv-card-list li,.sv-card-price,.sv-modal-title,.sv-modal-desc,.sv-modal-desc li,.pf-card-title,.pf-card-sub,.jn-meta,.jn-title,.jn-excerpt){color:var(--ed-ink)!important}
+html body .sv-modal{background:var(--ed-card)!important}
+html[data-theme="dark"] body .sv-modal-book{background:#fff!important;color:#000!important}
+html body .post-hero-wrap:not(.no-image) :is(#_,.post-title){color:#fff!important}
+html body .pf-page :is(#_,.pf-intro){color:var(--ed-ink)!important}
