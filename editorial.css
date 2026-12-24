@@ -1,0 +1,67 @@
+/* Editorial look for Services, Portfolio and Journal. Loaded last; remove the <link> lines to undo. */
+:root{--ed-gold:#b8902f;--ed-ink:#1c1a17;--ed-muted:#6b655c;--ed-line:#e9e4da;--ed-bg:#fbfaf7;--ed-card:#fff}
+html[data-theme="dark"]{--ed-gold:#e4c46a;--ed-ink:#f3efe7;--ed-muted:#aaa295;--ed-line:#34302a;--ed-bg:#121110;--ed-card:#1a1917}
+html body:not(.home){background:var(--ed-bg)!important}
+html body :is(#_,.sv-headline,.pf-title,.blog-title,.sv-card-title,.sv-modal-title,.pf-card-title,.jn-title,.post-title,.pb-heading){font-family:'Playfair Display',Georgia,serif!important;color:var(--ed-ink)}
+html body :is(#_,.sv-headline,.pf-title,.blog-title){font-size:clamp(30px,4vw,44px)!important;text-align:center!important;margin:0 0 10px!important}
+html body :is(.sv-header,.pf-page .pf-intro){text-align:center!important;border-bottom:0!important}
+html body .post-title{color:#fff}
+html body .post-hero-wrap.no-image .post-title{color:var(--ed-ink)}
+
+/* ── Services ── */
+html body .sv-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:30px!important;max-width:1100px;margin:0 auto}
+html body .sv-card{display:flex;flex-direction:column;background:var(--ed-card)!important;border:1px solid var(--ed-line)!important;border-radius:8px!important;overflow:hidden;color:var(--ed-ink)}
+html body .sv-card:hover{border-color:var(--ed-gold)!important}
+html body .sv-card-img-wrap{aspect-ratio:16/9!important}
+html body .sv-card-body{display:flex;flex-direction:column;flex:1;padding:22px 24px 24px!important}
+html body .sv-card-title{font-size:21px!important;margin:0 0 10px}
+html body .sv-card-desc{color:var(--ed-muted)!important;flex:none!important;-webkit-line-clamp:3!important;margin:0}
+html body .sv-card-list{list-style:none;padding:0;margin:14px 0 0;font-size:14px;color:var(--ed-ink)}
+html body .sv-card-list li{position:relative;padding:3px 0 3px 16px}
+html body .sv-card-list li::before,html body .sv-modal-desc li::before{content:"";position:absolute;left:0;top:.85em;width:5px;height:5px;border-radius:50%;background:var(--ed-gold)}
+html body .sv-card-price{align-self:flex-start;background:transparent!important;border:0!important;padding:0!important;margin-top:14px;font-size:15px!important;color:var(--ed-gold)!important}
+html body .sv-card .sv-card-view{justify-content:center;margin-top:auto;padding:11px;border:1px solid var(--ed-line);border-radius:4px;color:var(--ed-ink)!important}
+html body .sv-card-price + .sv-card-view,html body .sv-card-list + .sv-card-view,html body .sv-card-desc + .sv-card-view{margin-top:18px}
+html body .sv-modal{background:var(--ed-card)}
+html body .sv-modal-desc{font-size:15px;line-height:1.75;color:var(--ed-muted)}
+.sv-modal-desc p{margin:0 0 14px}
+html body .sv-modal-desc h3{font-size:15px!important;color:var(--ed-ink);margin:20px 0 8px}
+.sv-modal-desc ul{list-style:none;padding:0;margin:0 0 14px}
+.sv-modal-desc li{position:relative;padding:3px 0 3px 18px}
+
+/* ── Portfolio: masonry ── */
+html body .shelf.pf-masonry{display:block!important;columns:4 230px;column-gap:30px;max-width:1220px;margin:0 auto}
+.pf-card{display:block;break-inside:avoid;margin:0 0 30px;cursor:pointer;background:none;border:0;padding:0;width:100%;text-align:left;color:inherit;font:inherit}
+.pf-card img{display:block;width:100%;height:auto;min-height:120px;background:var(--ed-line);transition:opacity .2s}
+.pf-card:hover img{opacity:.88}
+html body .pf-card-title{display:block;font-size:18px;margin-top:12px}
+.pf-card-sub{display:block;font-size:13px;color:var(--ed-muted);margin-top:2px}
+.pf-card-blank{display:block;aspect-ratio:4/5;background:var(--ed-line)}
+
+/* ── Journal ── */
+html body .blog-controls{max-width:1100px!important;margin:0 auto 34px!important;align-items:center}
+html body .search-row{width:100%;justify-content:center}
+html body .search-row input{max-width:520px;height:46px;box-sizing:border-box;border-radius:24px!important;padding:0 18px 0 44px;font-size:15px;color:var(--ed-ink);border:1px solid var(--ed-line);background:var(--ed-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%238a8378' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat 16px center}
+html body .filter-row{justify-content:center}
+html body .filter-chip.active{background:var(--ed-ink);border-color:var(--ed-ink);color:var(--ed-bg)}
+html body .shelf.jn-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 28px;align-items:start;max-width:1100px;margin:0 auto}
+.jn-card{display:flex;flex-direction:column;cursor:pointer;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit}
+.jn-card.hidden-post{display:none}
+.jn-card img,.jn-card .jn-blank{width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--ed-line);border-radius:4px}
+.jn-meta{font-size:12px;color:var(--ed-muted);margin-top:12px}
+html body .jn-title{font-size:20px;line-height:1.3;margin-top:6px}
+.jn-excerpt{font-size:14px;line-height:1.6;color:var(--ed-muted);margin-top:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.jn-card.featured{grid-column:1/-1;display:grid;grid-template-columns:1.4fr 1fr;column-gap:32px;align-content:center;padding-bottom:36px;border-bottom:1px solid var(--ed-line)}
+.jn-card.featured>img,.jn-card.featured>.jn-blank{grid-row:1/span 5;aspect-ratio:16/10}
+.jn-card.featured .jn-meta{align-self:end}
+html body .jn-card.featured .jn-title{font-size:clamp(24px,2.6vw,32px)}
+html body .post-block-text .pb-body{font-size:17px;line-height:1.85;color:var(--ed-ink)}
+
+@media(max-width:900px){html body .shelf.jn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jn-card.featured{display:flex}}
+@media(max-width:640px){
+  html body .sv-grid,html body .shelf.jn-grid{grid-template-columns:minmax(0,1fr)!important}
+  html body .shelf.pf-masonry{columns:2;column-gap:12px}
+  .pf-card{margin-bottom:18px}
+  html body .pf-card-title{font-size:15px}
+}
+html body :is(#_,.sv-headline) strong{font-family:inherit!important;font-weight:inherit}

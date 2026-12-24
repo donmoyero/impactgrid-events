@@ -449,7 +449,7 @@
         <div class="sv-modal-body">
           <h2 class="sv-modal-title" id="svcDetailTitle"></h2>
           <span class="sv-card-price" id="svcDetailPrice" style="display:none;"></span>
-          <p class="sv-modal-desc" id="svcDetailDesc"></p>
+          <div class="sv-modal-desc" id="svcDetailDesc"></div>
           <div id="svcDetailReviews"></div>
           <a class="sv-modal-book" id="svcDetailBookBtn" href="book-us.html">Book This Service →</a>
         </div>
@@ -464,6 +464,7 @@
   <div id="ig-footer"></div>
   <script>renderFooter();</script>
 
+  <script src="svc-format.js"></script>
   <script>
   /* 
      SERVICES — fetch from Supabase, render
@@ -600,11 +601,17 @@
 
       var delay = DELAYS[Math.min(i, DELAYS.length-1)];
 
+      var sum = SvcFormat.summary(s.description, 4);
+      var listBlock = sum.items.length
+        ? '<ul class="sv-card-list">' + sum.items.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('') + '</ul>'
+        : '';
+
       return '<div class="sv-card anim-fade-up '+delay+'" style="cursor:pointer;" data-id="'+esc(s.id)+'">' +
         imgBlock +
         '<div class="sv-card-body">' +
           '<h2 class="sv-card-title">'+esc(s.title)+'</h2>' +
-          '<p class="sv-card-desc">'+esc(s.description)+'</p>' +
+          '<p class="sv-card-desc">'+esc(sum.intro)+'</p>' +
+          listBlock +
           priceBlock +
           '<div class="sv-card-view">View Details →</div>' +
         '</div>' +
@@ -639,7 +646,7 @@
     }
 
     document.getElementById('svcDetailTitle').textContent = s.title || '';
-    document.getElementById('svcDetailDesc').textContent  = s.description || '';
+    document.getElementById('svcDetailDesc').innerHTML = SvcFormat.html(s.description);
 
     var priceEl = document.getElementById('svcDetailPrice');
     if(s.icon){ priceEl.style.display = 'inline-block'; priceEl.textContent = s.icon; }
@@ -655,10 +662,48 @@
     document.getElementById('svcDetailBookBtn').href = 'book-us.html?' + params;
 
     document.getElementById('svcDetailOverlay').classList.add('open');
+    setServiceMeta(s);
     document.body.style.overflow = 'hidden';
   }
 
+  function slugify(t){ return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+
+  /* Gives each service its own address, title and description, for sharing and for Google. */
+  var _pageMeta = null;
+  function setServiceMeta(s){
+    var canon = document.querySelector('link[rel="canonical"]');
+    var desc  = document.querySelector('meta[name="description"]');
+    if(!_pageMeta) _pageMeta = { title: document.title, canon: canon.href, desc: desc.content };
+    var path = 'services.html?service=' + encodeURIComponent(slugify(s.title));
+    var summary = SvcFormat.summary(s.description).intro.slice(0,160);
+    document.title = s.title + ' in Manchester | Impact Grid';
+    canon.href = 'https://www.impactgridgroup.com/' + path;
+    desc.content = summary || _pageMeta.desc;
+    history.replaceState({}, '', path);
+    var ld = document.getElementById('svc-jsonld') || document.head.appendChild(Object.assign(document.createElement('script'), { type:'application/ld+json', id:'svc-jsonld' }));
+    ld.textContent = JSON.stringify({ '@context':'https://schema.org', '@type':'Service', name:s.title, description:summary,
+      image:s.image_url || undefined, areaServed:'Manchester, UK', url:canon.href,
+      provider:{ '@type':'LocalBusiness', name:'Impact Grid', url:'https://www.impactgridgroup.com/' } });
+  }
+  function clearServiceMeta(){
+    if(!_pageMeta) return;
+    document.title = _pageMeta.title;
+    document.querySelector('link[rel="canonical"]').href = _pageMeta.canon;
+    document.querySelector('meta[name="description"]').content = _pageMeta.desc;
+    var ld = document.getElementById('svc-jsonld'); if(ld) ld.remove();
+    history.replaceState({}, '', 'services.html');
+  }
+  function openFromAddress(){
+    var want = new URLSearchParams(location.search).get('service');
+    if(!want) return;
+    Object.keys(_svcById).some(function(id){
+      if(slugify(_svcById[id].title) !== want) return false;
+      openServiceDetail(id); return true;
+    });
+  }
+
   function closeServiceDetail(){
+    clearServiceMeta();
     document.getElementById('svcDetailOverlay').classList.remove('open');
     document.body.style.overflow = '';
   }
@@ -687,7 +732,7 @@
       var stats = results[1];
 
       if(res.error) throw res.error;
-      if(res.data && res.data.length) renderServices(res.data, stats);
+      if(res.data && res.data.length){ renderServices(res.data, stats); openFromAddress(); }
     } catch(e){
       console.warn('Services fetch failed, using fallback:', e);
     }
@@ -723,5 +768,7 @@
 
 <link rel="stylesheet" href="pages-uniform.css?v=5"/>
 <link rel="stylesheet" href="services-uniform.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="editorial.css"/>
 </body>
 </html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="robots" content="noindex"/>
+<title>Review Impact Grid</title>
+<script src="/review-config.js"></script>
+<script>
+  /* One review link for every customer. No rating question first: Google forbids filtering who gets asked. */
+  location.replace(igGoogleReviewUrl() || ('/leave-review.html' + location.search));
+</script>
+</head>
+<body>
+<noscript><a href="/leave-review.html">Leave a review</a></noscript>
+</body>
+</html>

@@ -1236,6 +1236,15 @@ If you have any questions, just reply to this email.
                 </div>
 
                 <div class="field-group" style="margin-bottom:14px;">
+                  <div class="field-label">Client or organisation (optional, shown under the title)</div>
+                  <input type="text" id="portfolioClientInput" maxlength="80" placeholder="e.g. Manchester Fashion Week">
+                </div>
+                <div class="field-group" style="margin-bottom:14px;">
+                  <div class="field-label">Year (optional)</div>
+                  <input type="text" id="portfolioYearInput" maxlength="4" placeholder="2026">
+                </div>
+
+                <div class="field-group" style="margin-bottom:14px;">
                   <div class="field-label">Portfolio type</div>
                   <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:6px;">
                     <input type="radio" name="portfolioKind" value="photo" checked onchange="portfolioSetKind('photo')" style="width:auto;flex:none;margin:0;padding:0;"> Pictures — upload photos
@@ -1578,8 +1587,11 @@ If you have any questions, just reply to this email.
           </div>
 
           <div class="field-group">
-            <div class="field-label">Short Description *</div>
-            <textarea id="svc-desc" rows="3" placeholder="What you deliver, why it matters. Keep it to 2–3 sentences."></textarea>
+            <div class="field-label">Description *</div>
+            <textarea id="svc-desc" rows="12" oninput="updateSvcDescPreview()" placeholder="A short introduction.&#10;&#10;What's included:&#10;60-minute portrait session&#10;10 edited photographs&#10;Online gallery"></textarea>
+            <div class="field-hint">Leave a blank line between paragraphs. A line ending in ":" becomes a heading, and the lines under it become bullet points.</div>
+            <div class="field-label" style="margin-top:10px;">Preview</div>
+            <div id="svcDescPreview" style="border:1px solid var(--border,#ddd);border-radius:6px;padding:10px 16px;font-size:13px;line-height:1.6;max-height:220px;overflow:auto;"></div>
           </div>
 
           <div class="field-group">
@@ -2362,6 +2374,7 @@ If you have any questions, just reply to this email.
 </div>
 <div class="toast" id="toast"><div class="toast-icon" id="toastIco"></div><div><div class="toast-msg" id="toastMsg"></div><div class="toast-sub" id="toastSub"></div></div></div>
 
+<script src="svc-format.js"></script>
 <!-- Main site auth/DB (Supabase — for login, hero slides, testimonials, etc.) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="supabase-config.js"></script>
@@ -4941,6 +4954,7 @@ function openServiceModal(prefill){
   document.getElementById('svc-id').value        = prefill ? (prefill.id||'') : '';
   document.getElementById('svc-title').value     = prefill ? (prefill.title||'') : '';
   document.getElementById('svc-desc').value      = prefill ? (prefill.description||'') : '';
+  updateSvcDescPreview();
   document.getElementById('svc-price').value     = prefill ? (prefill.icon||'') : '';
   document.getElementById('svc-image').value     = prefill ? (prefill.image_url||'') : '';
   document.getElementById('svc-order').value     = prefill ? (prefill.sort_order||0) : 0;
@@ -4956,6 +4970,10 @@ function openServiceModal(prefill){
 }
 
 function editService(s){ openServiceModal(s); }
+
+function updateSvcDescPreview(){
+  document.getElementById('svcDescPreview').innerHTML = SvcFormat.html(document.getElementById('svc-desc').value);
+}
 
 function closeSvcModal(){
   document.getElementById('svcModal').style.display = 'none';
@@ -5165,6 +5183,8 @@ function portfolioNewCategory() {
   document.getElementById('portfolioEditorTitle').textContent = ' New Portfolio';
   document.getElementById('portfolioTitleInput').value = '';
   document.getElementById('portfolioDescInput').value = '';
+  document.getElementById('portfolioClientInput').value = '';
+  document.getElementById('portfolioYearInput').value = '';
   document.getElementById('portfolioSlugPreview').textContent = 'your-portfolio-name';
   document.getElementById('portfolioCoverPreviewWrap').style.display = 'none';
   var _cu2 = document.getElementById('portfolioCoverUrlIn'); if (_cu2) _cu2.value = '';
@@ -5186,6 +5206,8 @@ async function portfolioEditCategory(id) {
       slug: cat.slug || '',
       kind: cat.kind === 'video' ? 'video' : 'photo',
       metaDescription: cat.meta_description || '',
+      client: cat.client || '',
+      year: cat.year || '',
       coverImage: (/^https?:\/\/(www\.)?(instagram|tiktok|pinterest)\./i.test(cat.cover_image || '') ? '' : (cat.cover_image || '')),
       coverPublicId: cat.cover_public_id || '',
       images: (images || []).map(function(img) {
@@ -5195,6 +5217,8 @@ async function portfolioEditCategory(id) {
     document.getElementById('portfolioEditorTitle').textContent = ' Edit Portfolio';
     document.getElementById('portfolioTitleInput').value = portfolioCurrentCat.title;
     document.getElementById('portfolioDescInput').value = portfolioCurrentCat.metaDescription;
+    document.getElementById('portfolioClientInput').value = portfolioCurrentCat.client || '';
+    document.getElementById('portfolioYearInput').value = portfolioCurrentCat.year || '';
     document.getElementById('portfolioSlugPreview').textContent = portfolioCurrentCat.slug || 'your-portfolio-name';
     portfolioSyncKindUI();
     var _cu = document.getElementById('portfolioCoverUrlIn'); if (_cu) _cu.value = (portfolioCurrentCat.coverImage && !portfolioCurrentCat.coverPublicId) ? portfolioCurrentCat.coverImage : '';
@@ -5659,6 +5683,12 @@ async function portfolioSaveCategory() {
       catId = newCat.id;
       portfolioCurrentCat.id = catId;
     }
+
+    /* Client and year are saved separately, so saving still works before the SQL has been run. */
+    var clientVal = document.getElementById('portfolioClientInput').value.trim();
+    var yearVal = document.getElementById('portfolioYearInput').value.trim();
+    var extra = await sb.from('portfolio_categories').update({ client: clientVal || null, year: yearVal || null }).eq('id', catId);
+    if (extra.error && (clientVal || yearVal)) toast('', 'Client and year not saved', 'Run docs/portfolio-client-year.sql in Supabase, then save again.');
 
     if (portfolioCurrentCat.images.length) {
       var imageRows = portfolioCurrentCat.images.map(function(img, i) {

@@ -3600,7 +3600,7 @@ async function initReviewFab(eventId, eventName) {
     } catch (e) { /* no service name available -- link still works fine */ }
   }
 
-  var url = 'leave-review.html?review=1';
+  var url = 'review.html?review=1';
   if (serviceId)    url += '&service=' + encodeURIComponent(serviceId);
   if (serviceTitle) url += '&sname=' + encodeURIComponent(serviceTitle);
 

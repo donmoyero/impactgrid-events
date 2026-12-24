@@ -540,12 +540,12 @@
   <div class="page-wrap">
     <div class="blog-page">
       <div class="blog-label">Stories</div>
-      <h1 class="blog-title">Impact Grid Blog</h1>
+      <h1 class="blog-title">ImpactGrid Journal</h1>
 
       <!-- Search + filter controls -->
       <div class="blog-controls">
         <div class="search-row">
-          <input type="search" id="blogSearch" placeholder="Search posts…" autocomplete="off" />
+          <input type="search" id="blogSearch" placeholder="Search articles…" aria-label="Search articles" autocomplete="off" />
         </div>
         <div class="filter-row" id="filterRow">
           <!-- filter chips injected by JS -->
@@ -832,34 +832,40 @@
     });
   }
 
+  function postText(p) {
+    return [p.title, p.category || 'Journal'].concat((p.pages || []).map(function(pg) {
+      return (pg.heading || '') + ' ' + (pg.body || '') + ' ' + (pg.caption || '');
+    })).join(' ').toLowerCase();
+  }
+
   function filterShelf() {
-    var books = document.querySelectorAll('.closed-book:not(.placeholder)');
-    var q = searchQuery.toLowerCase();
+    var cards = document.querySelectorAll('.jn-card');
+    var words = searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    var filtering = words.length > 0 || activeFilter !== 'All';
     var anyVisible = false;
-    books.forEach(function(book) {
-      var idx = parseInt(book.getAttribute('data-idx'), 10);
+    cards.forEach(function(card) {
+      var idx = parseInt(card.getAttribute('data-idx'), 10);
       var p = posts[idx];
       if (!p) return;
-      var catMatch = activeFilter === 'All' || (p.category || 'Journal') === activeFilter;
-      var searchMatch = !q || p.title.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
-      if (catMatch && searchMatch) {
-        book.classList.remove('hidden-post');
-        anyVisible = true;
-      } else {
-        book.classList.add('hidden-post');
-      }
+      var text = postText(p);
+      var show = (activeFilter === 'All' || (p.category || 'Journal') === activeFilter) &&
+        words.every(function(w) { return text.indexOf(w) !== -1; });
+      card.classList.toggle('hidden-post', !show);
+      /* the large lead story only makes sense on the unfiltered page */
+      card.classList.toggle('featured', idx === 0 && !filtering);
+      if (show) anyVisible = true;
     });
-    // Show empty message if nothing matches
     var existing = document.querySelector('.shelf-empty-msg');
-    if (!anyVisible) {
+    if (!anyVisible && cards.length) {
       if (!existing) {
         var msg = document.createElement('div');
         msg.className = 'shelf-empty-msg';
-        msg.textContent = 'No posts match your search.';
+        msg.setAttribute('role', 'status');
+        msg.textContent = 'No articles match your search.';
         document.getElementById('shelf').appendChild(msg);
       }
-    } else {
-      if (existing) existing.remove();
+    } else if (existing) {
+      existing.remove();
     }
   }
 
@@ -883,18 +889,17 @@
         '</div>';
       return;
     }
+    shelf.classList.add('jn-grid');
     shelf.innerHTML = posts.map(function(p, i) {
-      return '<div class="closed-book" data-idx="' + i + '" onclick="openPost(' + i + ')">' +
-        '<div class="closed-book-cover">' +
-          (p.coverImage ? '<img src="' + esc(p.coverImage) + '" alt="">' : '') +
-          '<div class="closed-book-spine"></div>' +
-          '<div class="closed-book-info">' +
-            '<div class="closed-book-tag">' + esc(p.category || 'Journal') + '</div>' +
-            '<div class="closed-book-title">' + esc(p.title) + '</div>' +
-            '<div class="closed-book-meta">' + esc(estimateReadTime(p.pages)) + '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
+      var first = (p.pages || []).filter(function(pg) { return pg.type === 'text' && pg.body; })[0];
+      var excerpt = first ? first.body.replace(/\s+/g, ' ').trim().slice(0, 220) : '';
+      var meta = [p.category || 'Journal', formatDate(p.createdAt), estimateReadTime(p.pages)].filter(Boolean).join(' · ');
+      return '<a class="jn-card' + (i === 0 ? ' featured' : '') + '" data-idx="' + i + '" href="blog.html?post=' + encodeURIComponent(slugify(p.title)) + '" onclick="event.preventDefault();openPost(' + i + ')">' +
+        (p.coverImage ? '<img src="' + esc(p.coverImage) + '" alt="' + esc(p.title) + '" loading="' + (i < 3 ? 'eager' : 'lazy') + '">' : '<span class="jn-blank"></span>') +
+        '<span class="jn-meta">' + esc(meta) + '</span>' +
+        '<span class="jn-title">' + esc(p.title) + '</span>' +
+        '<span class="jn-excerpt">' + esc(excerpt) + '</span>' +
+      '</a>';
     }).join('');
 
     renderFilterChips();
@@ -1517,5 +1522,7 @@
 
 <link rel="stylesheet" href="pages-uniform.css?v=5"/>
 <link rel="stylesheet" href="inner-uniform.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="editorial.css"/>
 </body>
 </html>

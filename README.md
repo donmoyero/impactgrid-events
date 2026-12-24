@@ -8,7 +8,7 @@ Plain HTML, CSS and JavaScript with no build step. Hosted on Vercel at www.impac
 
 | Who it is for | Files |
 |---|---|
-| Visitors | `index.html`, `about.html`, `services.html`, `portfolio.html`, `blog.html`, `social.html`, `book-us.html`, `leave-review.html`, `privacy.html`, `terms.html` |
+| Visitors | `review.html` (the one review link, /review), `index.html`, `about.html`, `services.html`, `portfolio.html`, `blog.html`, `social.html`, `book-us.html`, `leave-review.html`, `privacy.html`, `terms.html` |
 | Gallery guests and owners | `event.html` (every gallery), `owner.html` |
 | Clients | `proof.html` (pick photos), `register.html` (campaign registration), `client-dashboard.html` (campaigns) |
 | Account holders | `join.html`, `login.html`, `reset-password.html`, `dashboard.html`, `accounts.html`, `settings.html` |

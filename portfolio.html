@@ -340,18 +340,15 @@
         '</div>';
       return;
     }
+    shelf.classList.add('pf-masonry');
     shelf.innerHTML = categories.map(function(c, i) {
-      return '<div class="closed-book" data-idx="' + i + '" onclick="openCategory(' + i + ')">' +
-        '<div class="closed-book-cover">' +
-          (c.coverImage ? '<img src="' + esc(c.coverImage) + '" alt="' + esc(c.title) + '">' : '') +
-          '<div class="closed-book-spine"></div>' +
-          '<div class="closed-book-info">' +
-            '<div class="closed-book-tag">Portfolio</div>' +
-            '<div class="closed-book-title">' + esc(c.title) + '</div>' +
-            '<div class="closed-book-meta">' + c.images.length + (c.images.length === 1 ? ' photo' : ' photos') + '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
+      var sub = [c.client, c.year].filter(Boolean).join(' · ') ||
+        (c.images.length + (c.kind === 'video' ? (c.images.length === 1 ? ' video' : ' videos') : (c.images.length === 1 ? ' photo' : ' photos')));
+      return '<a class="pf-card" data-idx="' + i + '" href="portfolio.html?category=' + encodeURIComponent(c.slug) + '" onclick="event.preventDefault();openCategory(' + i + ')">' +
+        (c.coverImage ? '<img src="' + esc(c.coverImage) + '" alt="' + esc(c.title) + '" loading="' + (i < 4 ? 'eager' : 'lazy') + '">' : '<span class="pf-card-blank"></span>') +
+        '<span class="pf-card-title">' + esc(c.title) + '</span>' +
+        '<span class="pf-card-sub">' + esc(sub) + '</span>' +
+      '</a>';
     }).join('');
   }
 
@@ -731,6 +728,8 @@
           title: c.title || 'Untitled',
           slug: c.slug || slugifyLocal(c.title),
           metaDescription: c.meta_description || '',
+          client: c.client || '',
+          year: c.year || '',
           kind: c.kind === 'video' ? 'video' : 'photo',
           coverImage: c.cover_image || '',
           createdAt: c.created_at || '',
@@ -758,5 +757,7 @@
 <script src="image-protect.js" defer></script>
 <link rel="stylesheet" href="pages-uniform.css?v=5"/>
 <link rel="stylesheet" href="portfolio-uniform.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="editorial.css"/>
 </body>
 </html>

@@ -503,6 +503,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="plan-config.js"></script>
   <script src="supabase-config.js"></script>
+<script src="reviews-feed.js"></script>
   <script src="ig-link.js"></script>
   <script src="auth.js"></script>
 
@@ -622,7 +623,7 @@
   </section>
 
   <!-- ═════════ 6. WHAT CLIENTS SAY ═════════ -->
-  <section class="h-reviews is-single" id="why" aria-label="Client reviews">
+  <section class="h-reviews is-single" id="why" aria-label="Client reviews" hidden>
     <div class="h-in">
       <div>
         <p class="h-eyebrow">Kind Words</p>
@@ -634,15 +635,7 @@
           <button class="h-arrow" id="quotePrev" aria-label="Previous review">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
           </button>
-          <div class="h-quote" id="quoteCarousel" aria-live="polite">
-            <!-- Placeholder shown until real reviews load from Supabase (event_reviews).
-                 As soon as live reviews arrive this is replaced automatically. -->
-            <blockquote>“Professional, creative and an amazing experience from start to finish. The photos were stunning!”</blockquote>
-            <div class="h-quote-by">
-              <div class="h-av" aria-hidden="true">T</div>
-              <div><b>Temi A.</b><span>Private Event</span></div>
-            </div>
-          </div>
+          <div class="h-quote" id="quoteCarousel" aria-live="polite"></div>
           <button class="h-arrow" id="quoteNext" aria-label="Next review">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           </button>
@@ -651,9 +644,9 @@
       </div>
 
       <div class="h-rate">
-        <b id="rateNum">5.0</b>
+        <b id="rateNum"></b>
         <div class="h-stars" aria-hidden="true">★★★★★</div>
-        <span id="rateLabel">On Google Reviews</span>
+        <span id="rateLabel"></span>
       </div>
     </div>
   </section>
@@ -956,7 +949,7 @@
         '<div class="h-quote-by">' +
           '<div class="h-av" aria-hidden="true">' + escHtml(initial(r.reviewer_name)) + '</div>' +
           '<div><b>' + escHtml(r.reviewer_name || 'Verified Guest') + '</b>' +
-          (r.event_name ? '<span>' + escHtml(r.event_name) + '</span>' : '') + '</div>' +
+          (r.event_name || r.source === 'Google' ? '<span>' + escHtml([r.event_name, r.source === 'Google' ? 'Google review' : ''].filter(Boolean).join(' · ')) + '</span>' : '') + '</div>' +
         '</div>';
       box.classList.remove('is-swap');
     }
@@ -977,15 +970,9 @@
       var sb = (typeof getSupabase === 'function') ? getSupabase() : null;
       if (!sb) return;
 
-      var res = await sb
-        .from('event_reviews')
-        .select('reviewer_name, event_name, rating, message')
-        .order('position', { ascending: true, nullsFirst: false })
-        .order('created_at', { ascending: false })
-        .limit(9);
-
-      var data = res && res.data;
-      if (res.error || !data || !data.length) return;   // keep the placeholder
+      var feed = await igLoadReviewFeed(sb, 9);
+      var data = feed.reviews;
+      if (!data.length) return;   // section stays hidden
 
       quoteData = data;
       var section = document.getElementById('why');
@@ -998,6 +985,12 @@
         document.getElementById('rateNum').textContent = avg.toFixed(1);
         document.getElementById('rateLabel').textContent = 'From ' + data.length + ' client review' + (data.length > 1 ? 's' : '');
       }
+      /* Google's own overall figure, when synced, is shown as Google's and never mixed with website ratings. */
+      if (feed.google && feed.google.total_reviews) {
+        document.getElementById('rateNum').textContent = Number(feed.google.average_rating).toFixed(1);
+        document.getElementById('rateLabel').textContent = 'From ' + feed.google.total_reviews + ' Google review' + (feed.google.total_reviews > 1 ? 's' : '');
+      }
+      section.hidden = false;
 
       var dots = document.getElementById('quoteDots');
       dots.innerHTML = data.map(function(_, i){

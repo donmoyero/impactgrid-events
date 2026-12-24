@@ -57,7 +57,7 @@ function slugify(t) {
   // keep existing non-category entries
   const old = fs.readFileSync(SITEMAP, 'utf8');
   const kept = (old.match(/<url>[\s\S]*?<\/url>/g) || [])
-    .filter(b => !/portfolio\.html\?category=/.test(b))
+    .filter(b => !/portfolio\.html\?category=|services\.html\?service=|blog\.html\?post=|leave-review\.html/.test(b))
     .map(b => '  ' + b.trim());
 
   const catBlocks = cats.map(c => {
@@ -79,10 +79,18 @@ function slugify(t) {
       '  </url>';
   });
 
+  // one entry per service and per Journal article
+  const offline = process.argv.indexOf('--from-json') > -1;
+  const services = offline ? [] : await rest('services', 'select=title&is_active=eq.true');
+  const posts = offline ? [] : await rest('blog_posts', 'select=title,created_at');
+  const page = (loc, lastmod) => `  <url>\n    <loc>${esc(loc)}</loc>\n    <lastmod>${esc(lastmod)}</lastmod>\n  </url>`;
+  const pageBlocks = services.map(s => page(`${SITE}/services.html?service=${slugify(s.title)}`, today))
+    .concat(posts.map(p => page(`${SITE}/blog.html?post=${slugify(p.title)}`, (p.created_at || today).slice(0, 10))));
+
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" ' +
     'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
-    kept.join('\n') + '\n' + catBlocks.join('\n') + '\n</urlset>\n';
+    kept.concat(catBlocks, pageBlocks).join('\n') + '\n</urlset>\n';
 
   fs.writeFileSync(SITEMAP, xml);
   const n = cats.reduce((a, c) => a + (c.images || []).length, 0);
